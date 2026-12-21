@@ -89,6 +89,7 @@ nav a:hover,nav a:focus-visible{opacity:1;text-decoration:underline}
 .fthumb b::after{content:"";border-left:16px solid #111;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
 @media(max-width:700px){.fcard{grid-template-columns:minmax(0,1fr)}}
 .chips{display:flex;flex-wrap:wrap;gap:12px}
+.chips a{padding:12px 18px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:17px;text-decoration:none}.chips a:hover{border-color:var(--bur);color:var(--bur)}
 .chips span{padding:12px 18px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:17px}
 .skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
 .skills div{border-top:4px solid var(--c1);padding-top:14px}
@@ -194,7 +195,7 @@ footer{background:var(--deep);color:#8c8c92;font-size:14px;text-align:center;pad
 <section class="band sec" id="clients" style="background:var(--deep)">
  <div class="wrap">
   <h2>Artists I've worked with</h2>
-  <p class="lead">Leading Uzbek artists whose music videos I edit.</p>
+  <p class="lead">Leading Uzbek artists whose music videos I edit. Each name opens the artist's YouTube channel.</p>
   <div class="chips" id="chips"></div>
  </div>
 </section>
@@ -243,7 +244,7 @@ footer{background:var(--deep);color:#8c8c92;font-size:14px;text-align:center;pad
  document.getElementById('grid').innerHTML=groups.map(([a,vs])=>`<h3 class="gh">${esc(a)}</h3><div class="grid">${vs.map(([t,y,v,id])=>`<a class="card" href="https://youtu.be/${id}" target="_blank" rel="noopener"><div class="thumb" style="background:linear-gradient(135deg,${pal[k++%pal.length]})"><img src="thumbs/${id}.jpg" alt="" loading="lazy"><b></b></div><div class="meta"><h3>${esc(t)}</h3><small>${[y,v&&v+' views'].filter(Boolean).join(' · ')||'Watch on YouTube'}</small></div></a>`).join('')}</div>`).join('');
  document.getElementById('dgrid').innerHTML=directed.map(([t,d,id],i)=>`<a class="card" href="https://youtu.be/${id}" target="_blank" rel="noopener"><div class="thumb" style="background:linear-gradient(135deg,${pal[(i+2)%pal.length]})"><img src="thumbs/${id}.jpg" alt="" loading="lazy"><b></b></div><div class="meta"><h3>${esc(t)}</h3><small>${esc(d)}</small></div></a>`).join('');
  document.getElementById('cgrid').innerHTML=concerts.map(([t,d,id],i)=>`<a class="card" href="https://youtu.be/${id}" target="_blank" rel="noopener"><div class="thumb" style="background:linear-gradient(135deg,${pal[(i+3)%pal.length]})"><img src="thumbs/${id}.jpg" alt="" loading="lazy"><b></b></div><div class="meta"><h3>${esc(t)}</h3><small>${d}</small></div></a>`).join('');
- document.getElementById('chips').innerHTML=[['Xamdam Sobirov',35],['Mirjalol Nematov',30],['Ozoda',20],['Shohruhxon',5],['Jasmin',1],['G\u2019aybulla Tursunov',1],['Asl Wayne',1],['Massa',1],['Noumo',1],['Ummon',1],['DNDM',1]].map(([n])=>`<span>${n}</span>`).join('');
+ document.getElementById('chips').innerHTML=[['Xamdam Sobirov','XamdamSobirov_Official'],['Mirjalol Nematov','MirjalolNematov'],['Ozoda','ozodaofficial'],['G\u2019aybulla Tursunov','GaybullaTursunovMusic'],['Shohruhxon','ShohruhxonYuldashev'],['Asl Wayne','ASLWAYNE'],['Ummon','UmmonGuruhi'],['Sevinch Ismoilova','sevinchismoilovaofficial'],['Jasmin','Jasmin_singer'],['Izzat Shukurov','IzzatShukurov'],['Noumo','Noumo_official'],['Elyor Meliboyev','elyormeliboyev'],['Massa','Massa_38'],['Alem','alem_uz'],['DNDM','dndmdnd'],['Mustafo','']].map(([n,h])=>h?`<a href="https://www.youtube.com/@${h}" target="_blank" rel="noopener">${n}</a>`:`<span>${n}</span>`).join('');
  document.getElementById('links').innerHTML=[['Telegram','@azamonopol','https://t.me/azamonopol'],['Email','azamjonapple@gmail.com','mailto:azamjonapple@gmail.com'],['Instagram','@azambot1rov','https://www.instagram.com/azambot1rov/']].map(([a,b,h])=>h?`<a href="${h}" target="_blank" rel="noopener"><strong>${a}</strong><span>${b}</span></a>`:`<div><strong>${a}</strong><em>${b}</em></div>`).join('');
 }
 </script>
