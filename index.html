@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0b0c;--deep:#1b2d30;--panel:#1d1d20;--ink:#e6e1e2;--soft:#a9a3a5;--line:#34343a;--acc:#c23a55;--bur:#e3708a;--c1:#7a1e2e;--c2:#5a5a60;--c3:#c23a55;--c4:#e3708a;--c5:#8c8c92}
+:root{color-scheme:dark;--bg:#0b0b0c;--deep:#1b2d30;--panel:#1d1d20;--ink:#e6e1e2;--soft:#a9a3a5;--line:#34343a;--acc:#4a0f1c;--bur:#a8324a;--c1:#7a1e2e;--c2:#5a5a60;--c3:#5c1424;--c4:#8a2238;--c5:#8c8c92}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px;scroll-behavior:smooth}
@@ -38,11 +38,11 @@ nav a:hover,nav a:focus-visible{opacity:1;text-decoration:underline}
 .hero p{color:#b4aeb0;font-size:17px;max-width:34em}
 .role{font-size:18px;color:#e6e1e2;margin:14px 0 8px;font-weight:600}
 .claim{display:inline-block;margin-top:14px;padding:10px 14px;border:2px dashed var(--c4);border-radius:10px;color:#e6e1e2;font-size:15px}
-.award{margin-top:10px;font-weight:600;color:var(--c4);font-size:17px}
+.award{display:inline-block;margin-top:10px;font-weight:600;color:var(--ink);font-size:16px;background:var(--acc);padding:8px 14px;border-radius:10px}
 .aw{display:inline-block;padding:24px 28px;border-radius:16px;border:2px solid var(--c4);margin-top:12px}
 .aw .big{color:var(--bur)}
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
-.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--acc);color:#fff;border:1px solid #6b1a2c;text-decoration:none;font-weight:600}
 .btn.alt{background:transparent;border:2px solid #5a5a60;color:#e6e1e2}
 .btn:focus-visible,a:focus-visible{outline:3px solid var(--c4);outline-offset:3px}
 /* timeline picture */
@@ -74,7 +74,7 @@ nav a:hover,nav a:focus-visible{opacity:1;text-decoration:underline}
 .thumb b{width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center}
 .thumb b::after{content:"";border-left:16px solid #111;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
 .card .meta{padding:14px 16px 16px}
-.card h3{font-size:18px;margin-bottom:6px}
+.card h3{color:var(--ink);font-size:18px;margin-bottom:6px}
 .card small{color:var(--soft);font-size:14px}
 .ph-note{font-size:14px;color:var(--soft);margin-top:14px}
 .film{padding-top:0}
