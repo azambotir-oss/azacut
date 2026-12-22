@@ -120,7 +120,7 @@ function start() {
   function setHall(k) {
     const sec = hall && mode === 'hall' ? secNow() : null; select(null); hall = halls[k] ||= (k === 'strip' ? buildStrip : buildCorridor)();
     B.classList.toggle('strip', k === 'strip'); $('style').textContent = k === 'strip' ? 'Fly-through view' : 'Simple view'; $('now').hidden = k !== 'strip'; nowAt = null; miniAt = -1; look = lookT = 0; snapH = true; lastSec = '';
-    $('tip').textContent = k === 'strip' ? 'Swipe or scroll left and right.' : 'Swipe or scroll to move along the timeline. Tap a frame to open it.';
+    $('tip').textContent = k === 'strip' ? 'Swipe left and right. Tap a cover to watch it.' : 'Swipe or scroll to move along the timeline. Tap a frame to watch it.';
     SV = 0; if (sec) S = ST = clamp(hall.toSection(hall.sections.find(q => q.key === sec) || hall.sections[hall.sections.length - 1]), 0, hall.END);
     if (k === 'strip') { if (!groups) { groups = findGroups(); showFolks(); } } if (room) resize();
   }
@@ -140,13 +140,13 @@ function start() {
   }
 
   // --- pointer
-  let drag = null, flick = 0, settle = 0, hoverAt = null, hovered = null; const pts = new Map(); let pinch = 0;
+  let drag = null, tapped = null, flick = 0, settle = 0, hoverAt = null, hovered = null; const pts = new Map(); let pinch = 0;
   const hit = e => {
     ptr.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2);
     if (mode === 'room') { ray.setFromCamera(ptr, camR); const h = ray.intersectObjects(room.pickable, true)[0]; return h && h.object.userData.act; }
     if (mode === 'hall') { ray.setFromCamera(ptr, camH); const h = ray.intersectObjects(hall.pick.filter(m => m.parent.visible), false)[0]; return h && h.object.userData.item; }
   };
-  cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: pts.size > 1 }; cv.classList.add('drag'); });
+  cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); cv.setPointerCapture(e.pointerId); tapped = null; drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: pts.size > 1 }; cv.classList.add('drag'); });
   cv.addEventListener('pointermove', e => {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, e);
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch && mode === 'room') zoom = clamp(zoom * pinch / d, .6, 1.15); pinch = d; if (drag) drag.moved = true; return; }
@@ -162,8 +162,10 @@ function start() {
   });
   // What is under the mouse is looked up at most once per frame.
   function hover() { const h = hit(hoverAt); hoverAt = null; if (h === hovered) return; hovered = h; cv.classList.toggle('hit', !!h); if (mode === 'room') for (const n in dots) dots[n].classList.toggle('hot', n === h); else hall.items.forEach(i => { i.hover = i === h; }); }
-  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; ST = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)).s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') hall.kind === 'strip' ? h && slide(h) : select(h && h !== sel ? h : null); } } if (!pts.size) drag = null; };
+  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; ST = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)).s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') { if (h && h.id && Math.abs(ST - S) < 2) tapped = h; hall.kind === 'strip' ? h && slide(h) : select(h); } } } if (!pts.size) drag = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  // A tap on a cover opens its video. This waits for the click event, because phones block new pages opened earlier, and uses a real link, so it is counted like the button. While the row is still running, a tap only stops it on that cover.
+  cv.addEventListener('click', () => { if (!tapped) return; const a = document.createElement('a'); a.href = 'https://youtu.be/' + tapped.id; a.target = '_blank'; a.rel = 'noopener'; a.hidden = true; tapped = null; B.append(a); a.click(); a.remove(); });
   cv.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY * (e.deltaMode ? 30 : 1); if (mode === 'room') { zoom = clamp(zoom + d * .0006, .5, 1.15); if (zoom <= .51) dive('top'); } else if (mode === 'hall') { if (sel) select(null); untip(); ST = clamp(ST + (d + e.deltaX) * (hall.kind === 'strip' ? .018 : .03), 0, hall.END); settle = .35; } }, { passive: false });
   addEventListener('keydown', e => {
     if (e.target.matches('input')) { if (e.key === 'Escape') panel(null); return; }
