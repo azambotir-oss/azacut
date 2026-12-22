@@ -72,19 +72,16 @@ function buildStudio(renderer) {
   add(bend(new THREE.BoxGeometry(SW + .15, SH + .19, .07, 48, 1, 1)), metal, 0, -.02, -.085, mon);
   add(bend(new THREE.BoxGeometry(SW + .11, SH + .15, .06, 48, 1, 1)), black, 0, -.02, -.046, mon);
   add(bend(new THREE.BoxGeometry(SW * .3, SH * .5, .22, 20, 1, 1)), metal, 0, 0, -.22, mon);
-  const ui = makeWide();
   const screenM = new THREE.ShaderMaterial({
-    uniforms: { ...ui.uniforms, hall: { value: null }, mixv: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, on: { value: 0 }, time: { value: 0 } },
-    vertexShader: 'varying vec2 u;varying vec3 n;varying vec3 v;void main(){u=uv;n=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(position,1.);v=-p.xyz;gl_Position=projectionMatrix*p;}',
-    fragmentShader: `uniform sampler2D hall;uniform float mixv,on;uniform vec2 res;varying vec2 u;varying vec3 n;varying vec3 v;
-      ${ui.glsl}
+    transparent: true, uniforms: hallUniforms(), vertexShader: hallVertex,
+    fragmentShader: `${hallGlsl}
       void main(){ float f=pow(1.-max(dot(normalize(n),normalize(v)),0.),3.); vec3 off=vec3(.010,.010,.012)+vec3(.05,.045,.04)*smoothstep(.2,1.,u.y)*.35+f*.12;
-        gl_FragColor=vec4(off+editor(u)*1.3*on,1.);
+        gl_FragColor=vec4(off,1.);
         #include <tonemapping_fragment>
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(hall,gl_FragCoord.xy/res).rgb,mixv);
+        gl_FragColor.rgb=gl_FragColor.rgb*(1.-mixv)+page(at)*on;
         #include <colorspace_fragment>
       }` });
-  const screen = add(bend(new THREE.PlaneGeometry(SW, SH, 64, 1)), screenM, 0, 0, -.012, mon, false);
+  const screen = add(bend(new THREE.PlaneGeometry(SW, SH, 64, 1)), screenM, 0, 0, -.012, mon, false); screen.renderOrder = 11;
   const powerM = new THREE.MeshBasicMaterial({ color: '#ff5a2a' }), power = new THREE.Group(); power.position.set(0, -SH / 2 - .07, 0); mon.add(power);
   add(new THREE.BoxGeometry(.16, .025, .02), powerM, 0, 0, 0, power, false); add(new THREE.BoxGeometry(.7, .4, .05), new THREE.MeshBasicMaterial({ visible: false }), 0, 0, .05, power, false);
   mon.traverse(o => { o.userData.act = 'screen'; }); pickable.push(mon); spots.screen = { obj: mon, label: 'See my work', off: V(0, 0, .1) };
@@ -168,11 +165,11 @@ function buildStudio(renderer) {
   let on = 0, target = 0, typing = 0, day = 1, dayT = 1, portraitNow = false;
   const dayC = new THREE.Color('#c4bbaf'), nightC = new THREE.Color('#14161f');
   return {
-    scene, spots, pickable, screenM, eye: V(0, CY, -.3), fill: [SH / 2, SW / 2],
+    scene, spots, pickable, screenM, glass: { x: 0, y: CY, z: -.36, w: SW / 2, h: SH / 2, edge: .72 },
     get powered() { return target === 1; },
     view: portrait => portrait ? { look: V(-.25, 1.75, .3), hh: 3.6, hw: 5.5 } : { look: V(0, 2.75, .3), hh: 3.75, hw: 6.4 },
     focus: { award: { at: () => tro.position.clone().add(V(0, 1.05, 0)), d: 5, y: .25, x: .06 }, about: { at: () => photo.position.clone(), d: 7, y: 0, x: 0, wide: true }, contact: { at: () => ph.position.clone(), d: 3.4, y: -.1, x: .95 } },
-    start() { on = target = 1; ui.start(); typing = 1.6; powerM.color.set('#e8e8ff'); },
+    start() { on = target = 1; typing = 1.6; powerM.color.set('#e8e8ff'); },
     tap() { kl[Math.random() * kl.length | 0].d = 1; typing = Math.max(typing, .25); },
     toggleLight() { dayT = 1 - dayT; },
     layout(portrait) {
@@ -185,7 +182,7 @@ function buildStudio(renderer) {
       ph.position.set(3.5, .115, 2.05); ph.rotation.set(-Math.PI / 2, 0, -.06);
     },
     update(t, dt, still) {
-      on += Math.min(1, dt * 4) * (target - on); screenM.uniforms.on.value = on; if (target) ui.update(t, dt);
+      on += Math.min(1, dt * 4) * (target - on); screenM.uniforms.on.value = on;
       const was = day; day += Math.min(1, dt * 2.2) * (dayT - day); if (Math.abs(day - dayT) < .002) day = dayT;
       if (day !== was || t < 1) { blindM.color.copy(nightC).lerp(dayC, day); sun.intensity = 300 * day; halo.material.opacity = .16 * day; led.material.opacity = .55 * (1 - day); fill.intensity = 26 + 44 * day; hemi.intensity = .22 + .33 * day; scene.environment && kl && (bur[0].intensity = bur[1].intensity = 26 * (1 - day)); }
       scrL.intensity = on * (9 + 6 * (1 - day));
@@ -298,24 +295,4 @@ function buildMouse() {
   add(new THREE.Mesh(cyl(.115, .05), rub), 0, .185, -.325); add(new THREE.Mesh(cyl(.108, .072), rim), 0, .185, -.325); add(new THREE.Mesh(cyl(.088, .076), rub), 0, .185, -.325);
   for (const z of [-.12, .06]) add(new THREE.Mesh(block(.16, .05, .03, .02, .008).rotateY(-Math.PI / 2), rub), -.252, .2, z);
   return g;
-}
-
-// The ultrawide picture: media pool, two viewers, inspector and a running timeline.
-function makeWide() {
-  const W = 2048, H = 588, y0 = 350, x0 = 150, top = 318, period = 2080, I = n => `600 ${n}px Inter, sans-serif`;
-  let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, tracks = editTracks(4, period, 40, 130, r => .5 - r * .07, ['#3f6fb5', '#4b7fc4', '#35609f', '#a8324a', '#5a86c8', '#6a1528'], rnd);
-  return makeEditor({ W, H, hold: 1.7, views: [{ x: 748, y: 44, w: 474, h: 266, next: 1 }, { x: 1238, y: 44, w: 474, h: 266, zoom: true }], play: { x: 1024, y0: top, y1: 554, top: 16, half: 10, color: '#ff4a5a' }, code: { x: 16, y: 319, size: 18, color: '#ffffff', bg: '#1d1c24' },
-    base(g, shots, text) {
-      g.fillStyle = '#26252e'; g.fillRect(0, 0, W, H); g.fillStyle = '#1d1c24'; g.fillRect(0, 0, W, 34); g.fillRect(0, H - 40, W, 40); g.fillRect(0, top, W, 24);
-      text('AZACUTS', 18, 24, `800 19px ${FONT}`, '#e6e1e2'); ['Media', 'Effects', 'Index', 'Sound'].forEach((t, i) => text(t, 146 + i * 84, 23, I(15), '#a19eac')); text('Azam Botirov portfolio', W / 2, 23, I(16), '#d5d2de', 'center');
-      ['Clips', 'Films', 'Concerts', 'Directed'].forEach((t, i) => text(t, 18, 70 + i * 30, I(15), i ? '#8e8b9a' : '#fff'));
-      for (let i = 0; i < 10; i++) { const x = 118 + (i % 5) * 122, y = 50 + (i / 5 | 0) * 88; g.fillStyle = '#17161c'; g.fillRect(x, y, 112, 63); if (shots[i]) g.drawImage(shots[i], x, y, 112, 63); text(CLIPS[i].t.slice(0, 13), x, y + 78, I(12), '#a19eac'); }
-      text('Inspector', 1738, 66, I(16), '#e6e1e2'); ['Transform', 'Cropping', 'Dynamic zoom', 'Composite', 'Speed change', 'Stabilisation'].forEach((t, i) => { g.fillStyle = '#a8324a'; g.beginPath(); g.arc(1744, 95 + i * 36, 4, 0, 7); g.fill(); text(t, 1760, 100 + i * 36, I(14), '#a19eac'); g.fillStyle = '#17161c'; g.fillRect(1890, 85 + i * 36, 140, 20); g.fillStyle = '#5c5872'; g.fillRect(1890, 85 + i * 36, 40 + (i * 37) % 90, 20); });
-      ['V4', 'V3', 'V2', 'V1', 'A1'].forEach((t, i) => { g.fillStyle = '#1d1c24'; g.fillRect(0, y0 + i * 31, x0 - 6, 28); text(t, 18, y0 + 20 + i * 31, I(14), '#a19eac'); g.fillStyle = i < 4 ? '#a8324a' : '#3f9a80'; g.fillRect(56, y0 + 7 + i * 31, 14, 14); });
-    },
-    strip: { x: x0, y: top, w: W - x0, h: H - 40 - top, period, speed: 52, draw(g) {
-      g.translate(0, -top); g.fillStyle = '#26252e'; g.fillRect(0, top, period, H); g.fillStyle = '#1d1c24'; g.fillRect(0, top, period, 24); g.fillStyle = '#3a3946'; for (let x = 0; x < period; x += 160) g.fillRect(x, 322, 1.5, 230);
-      tracks.forEach((a, r) => a.forEach(([x, w, col]) => { const y = y0 + (3 - r) * 31; g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, 28, 4); g.fill(); g.fillStyle = '#ffffff24'; g.fillRect(x, y, w, 7); }));
-      g.fillStyle = '#2f7d68'; g.fillRect(0, y0 + 124, period, 62); g.fillStyle = '#bff0de'; for (let i = 0; i < period / 4; i++) { const h = (.25 + .75 * Math.abs(Math.sin(i * .11))) * (.35 + rnd() * .65) * 54; g.fillRect(i * 4, y0 + 155 - h / 2, 2.2, h); }
-    } } });
 }

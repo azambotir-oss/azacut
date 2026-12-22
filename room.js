@@ -107,29 +107,26 @@ function buildRoom(renderer) {
   const ledGlow = sprite('#ff5a2a', .3, .3, -.3, 0, .02, .5, power);
 
   const glass = new THREE.PlaneGeometry(3.9, 3, 28, 22); { const p = glass.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, .2 - .16 * (p.getX(i) / 1.95) ** 2 - .16 * (p.getY(i) / 1.5) ** 2); glass.computeVertexNormals(); }
-  const ui = makeScreen();
   const screenM = new THREE.ShaderMaterial({
-    uniforms: { ...ui.uniforms, hall: { value: null }, mixv: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, on: { value: 0 }, time: { value: 0 } },
-    vertexShader: 'varying vec2 u;varying vec3 n;varying vec3 v;void main(){u=uv;n=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(position,1.);v=-p.xyz;gl_Position=projectionMatrix*p;}',
-    fragmentShader: `uniform sampler2D hall;uniform float mixv,on,time;uniform vec2 res;varying vec2 u;varying vec3 n;varying vec3 v;
-      ${ui.glsl}
+    transparent: true, uniforms: hallUniforms(), vertexShader: hallVertex,
+    fragmentShader: `${hallGlsl}
       void main(){
-        vec2 c=u-.5; vec2 q=.5+c*(1.10+.10*dot(c,c));
+        vec2 c=u-.5;
         // power-on: a bright line opens to the full picture
         float open=smoothstep(.15,1.,on); float hh=max(.004,open*.62); float inside=step(abs(c.y),hh)*step(abs(c.x),smoothstep(0.,.3,on)*.62);
-        vec3 a=editor(q); a*=.86+.14*sin(q.y*1100.); a*=1.-1.1*dot(c,c); a+=vec3(1.,.8,.8)*(1.-open)*1.6*step(.001,on); a*=inside;
+        vec3 a=vec3(1.,.8,.8)*(1.-open)*1.6*step(.001,on)*inside;
         vec3 tube=vec3(.012,.013,.014);
         vec3 nn=normalize(n),vv=normalize(v); float f=pow(1.-max(dot(nn,vv),0.),2.5);
         vec3 r=reflect(-vv,nn); float win=smoothstep(.30,.42,r.x+.5)*smoothstep(.72,.60,r.x+.5)*smoothstep(.12,.3,r.y);
         vec3 g=tube+a*1.25+f*vec3(.10,.03,.04)+win*vec3(.045,.05,.055)*(1.-.5*on);
-        vec3 h=texture2D(hall,gl_FragCoord.xy/res).rgb;
         gl_FragColor=vec4(g,1.);
         #include <tonemapping_fragment>
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,h,mixv);
+        vec3 h=page(at)*inside*open; h*=mix((.9+.1*sin(u.y*1100.))*(1.-.8*dot(c,c)),1.,mixv); // the lines and dark corners of the old tube go away on the way in
+        gl_FragColor.rgb=gl_FragColor.rgb*(1.-mixv)+h;
         #include <colorspace_fragment>
       }`
   });
-  const screen = add(glass, screenM, 0, 2.95, .62, crt, false);
+  const screen = add(glass, screenM, 0, 2.95, .62, crt, false); screen.renderOrder = 11;
   const screenGlow = sprite('#c86a78', 11, 8.5, 0, 2.95, -3.9, 0);
   crt.traverse(o => { o.userData.act = 'screen'; }); pickable.push(crt);
   spots.screen = { obj: screen, label: 'See my work', off: new THREE.Vector3(0, 0, .2) };
@@ -253,11 +250,11 @@ function buildRoom(renderer) {
 
   let lampOn = true, on = 0, target = 0, typing = 0;
   const room = {
-    scene, spots, pickable, screenM, eye: new THREE.Vector3(0, 2.95, .78), fill: [1.36, 1.8],
+    scene, spots, pickable, screenM, glass: { x: 0, y: 2.95, z: .8, w: 1.8, h: 1.36, edge: -.1 },
     view: portrait => portrait ? { look: new THREE.Vector3(0, 2.55, .3), hh: 3.95, hw: 4.9 } : { look: new THREE.Vector3(0, 2.65, .3), hh: 3.95, hw: 3.75 },
     focus: { award: { at: () => tro.position.clone().add(new THREE.Vector3(0, 1.05, 0)), d: 5.2, y: .2, x: .06 }, about: { at: () => photo.position.clone(), d: 7, y: 0, x: 0 }, contact: { at: () => ph.position.clone(), d: 4.2, y: .1, x: .95 } },
     get powered() { return target === 1; },
-    start() { on = target = 1; ui.start(); typing = 1.6; ledM.color.set('#46ff8a'); ledGlow.material.color.set('#46ff8a'); btn.position.z = -.05; },
+    start() { on = target = 1; typing = 1.6; ledM.color.set('#46ff8a'); ledGlow.material.color.set('#46ff8a'); btn.position.z = -.05; },
     tap() { keyList[Math.random() * keyList.length | 0].d = 1; typing = Math.max(typing, .25); },
     toggleLight() { lampOn = !lampOn; key.intensity = lampOn ? 250 : 0; rim.intensity = lampOn ? 55 : 28; bulbM.color.set(lampOn ? '#ffd9a8' : '#3a2f28').multiplyScalar(lampOn ? 2.5 : 1); lampGlow.visible = lampOn; },
     layout(portrait) {
@@ -274,7 +271,6 @@ function buildRoom(renderer) {
       on += Math.min(1, dt * 3.2) * (target - on); if (target && on > .995) on = 1;
       screenM.uniforms.on.value = on; screenM.uniforms.time.value = t;
       screenGlow.material.opacity = on * .32; scrL.intensity = on * (17 + Math.sin(t * 9) * .8);
-      if (target) ui.update(t, dt);
       if (typing > 0) { typing -= dt; const fall = Math.pow(.8, dt * 60); keyList.forEach(k => { k.d = typing > .3 && Math.random() < 2.1 * dt ? 1 : k.d * fall; }); setKeys(); }
       if (!still) { const q = dt * 60; for (let i = 0; i < N; i++) { dp[i * 3] += Math.sin(t * .3 + i) * .0016 * q; dp[i * 3 + 1] += (.0022 + Math.sin(i) * .0012) * q; if (dp[i * 3 + 1] > 9) dp[i * 3 + 1] = 0; } dg.attributes.position.needsUpdate = true; }
     }
@@ -282,52 +278,10 @@ function buildRoom(renderer) {
   return room;
 }
 
-// The picture on a monitor. Every part is drawn once and the shader moves it, so it runs at the full frame rate and nothing is sent to the graphics card while it plays.
-// o: { W, H, base(g, shots, text), views: [{ x, y, w, h, next, zoom }], hold, strip: { x, y, w, h, period, speed, draw(g) }, play: { x, y0, y1, top, half, color }, code: { x, y, size, color } }
-function makeEditor(o) {
-  const { W, H, strip: st, play: pl, code: cd } = o, CW = 448, CH = 252, N = 10, gw = Math.round(cd.size * .62), gh = Math.round(cd.size * 1.3);
-  const text = g => (t, x, y, f, c, al = 'left') => { g.font = f; g.fillStyle = c; g.textAlign = al; g.fillText(t, x, y); };
-  const base = canvasTex(W, H, g => o.base(g, [], text(g))), atlas = canvasTex(CW * 5, CH * 2, (g, w, h) => { g.fillStyle = '#0c0c0f'; g.fillRect(0, 0, w, h); });
-  const band = canvasTex(st.period, st.h, g => st.draw(g)); band.wrapS = THREE.RepeatWrapping;
-  const digits = canvasTex(gw * 11, gh, (g, w, h) => { g.fillStyle = cd.bg; g.fillRect(0, 0, w, h); for (let i = 0; i < 11; i++) text(g)('0123456789:'[i], (i + .5) * gw, gh * .76, `600 ${cd.size}px ui-monospace, Menlo, Consolas, monospace`, cd.color, 'center'); });
-  // The first pictures appear as soon as they are here, the rest together.
-  const shots = [], load = (from, to) => Promise.all(CLIPS.slice(from, to).map((c, i) => loadImg(`thumbs/${c.id}.jpg`).then(im => { shots[from + i] = im; }, () => {}))).then(() => {
-    o.base(base.g, shots, text(base.g)); shots.forEach((im, i) => im && atlas.g.drawImage(im, i % 5 * CW, (i / 5 | 0) * CH, CW, CH)); base.needsUpdate = atlas.needsUpdate = true;
-  });
-  load(0, 3).then(() => load(3, N));
-  const f = v => Number(v).toFixed(4), rect = r => `P.x>=${f(r.x)}&&P.x<${f(r.x + r.w)}&&P.y>=${f(r.y)}&&P.y<${f(r.y + r.h)}`, C = new THREE.Color(pl.color), code = { x: cd.x, y: cd.y, w: gw * 11, h: gh };
-  const uniforms = { ui: { value: base }, uiBand: { value: band }, uiShots: { value: atlas }, uiDigits: { value: digits }, uiOff: { value: 0 }, uiShot: { value: 0 }, uiZoom: { value: 0 }, uiCode: { value: new Array(11).fill(0) } };
-  const glsl = `uniform sampler2D ui,uiBand,uiShots,uiDigits;uniform float uiOff,uiShot,uiZoom,uiCode[11];
-    vec3 editor(vec2 q){ vec2 P=vec2(q.x*${f(W)},(1.-q.y)*${f(H)}),dx=dFdx(q),dy=dFdy(q); vec3 c=textureGrad(ui,q,dx,dy).rgb;
-      if(${rect(st)}){ vec2 k=vec2(${f(W / st.period)},${f(H / st.h)}); c=textureGrad(uiBand,vec2((P.x-${f(st.x)}+uiOff)/${f(st.period)},1.-(P.y-${f(st.y)})/${f(st.h)}),dx*k,dy*k).rgb; }
-      ${o.views.map(v => `if(${rect(v)}){ float z=1.${v.zoom ? '+uiZoom*.05' : ''},n=mod(uiShot+${f(v.next || 0)},${f(N)}); vec2 l=.5+(vec2(P.x-${f(v.x)},P.y-${f(v.y)})/vec2(${f(v.w)},${f(v.h)})-.5)/z,k=vec2(${f(W / v.w / 5)},${f(H / v.h / 2)}); l=clamp(l,.006,.994); c=textureGrad(uiShots,vec2((mod(n,5.)+l.x)/5.,1.-(floor(n/5.)+l.y)/2.),dx*k,dy*k).rgb; }`).join('\n      ')}
-      if(${rect(code)}){ float i=(P.x-${f(code.x)})/${f(gw)}; vec2 k=vec2(${f(W / code.w)},${f(H / gh)}); c=textureGrad(uiDigits,vec2((uiCode[int(i)]+clamp(fract(i),.03,.97))/11.,1.-(P.y-${f(code.y)})/${f(gh)}),dx*k,dy*k).rgb; }
-      float px=max(abs(dx.x)+abs(dy.x),1e-5)*${f(W)},far=abs(P.x-${f(pl.x)}),red=(1.-smoothstep(1.5-px*.5,1.5+px*.5,far))*step(${f(pl.y0)},P.y)*step(P.y,${f(pl.y1)}); red=max(red,step(${f(pl.y0)},P.y)*(1.-smoothstep(-px*.5,px*.5,far-${f(pl.half)}*(1.-(P.y-${f(pl.y0)})/${f(pl.top)}))));
-      return mix(c,vec3(${f(C.r)},${f(C.g)},${f(C.b)}),red); }`;
-  let clock = 0;
-  return { uniforms, glsl, start() { clock = 0; }, update(t, dt) {
-    clock += dt; const u = uniforms, T = clock * 24 | 0, two = (n, i) => { u.uiCode.value[i] = n / 10 | 0; u.uiCode.value[i + 1] = n % 10; };
-    u.uiOff.value = clock * st.speed % st.period; u.uiShot.value = (clock / o.hold | 0) % N; u.uiZoom.value = clock / o.hold % 1;
-    [0, (T / 1440 | 0) % 60, (T / 24 | 0) % 60, T % 24].forEach((n, i) => { two(n, i * 3); if (i) u.uiCode.value[i * 3 - 1] = 10; });
-  } };
-}
-// Blocks on each track, laid out so that the end meets the beginning
-const editTracks = (n, period, gap, wide, some, pal, rnd) => Array.from({ length: n }, (_, r) => { const a = []; let x = 0; while (x < period) { const w = Math.min(gap + rnd() * wide, period - x); if (r === 0 || rnd() < some(r)) a.push([x, w - 3, pal[rnd() * pal.length | 0]]); x += w; } return a; });
-
-// What the old computer shows
-function makeScreen() {
-  const W = 1024, H = 768, y0 = 436, period = 1840, pal = ['#7a1e2e', '#8a2238', '#5a5a60', '#a8324a', '#46464c', '#27454a'];
-  let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, tracks = editTracks(3, period, 50, 150, () => .55, pal, rnd);
-  return makeEditor({ W, H, hold: 1.6, views: [{ x: 373, y: 72, w: 586, h: 330, zoom: true }], play: { x: W / 2, y0: 420, y1: 698, top: 20, half: 13, color: '#ff4a6a' }, code: { x: 830, y: 14, size: 24, color: '#e0657e', bg: '#222226' },
-    base(g, shots, text) {
-      g.fillStyle = '#17171a'; g.fillRect(0, 0, W, H); g.fillStyle = '#222226'; g.fillRect(0, 0, W, 54); g.fillRect(0, H - 48, W, 48);
-      text('AZACUTS', 26, 37, `800 28px ${FONT}`, '#e6e1e2'); text('Portfolio timeline', W / 2, 36, `600 22px ${FONT}`, '#a9a3a5', 'center');
-      for (let i = 0; i < 8; i++) { const x = 22 + (i % 2) * 146, y = 72 + (i / 2 | 0) * 84; g.fillStyle = pal[i % 6]; g.fillRect(x, y, 136, 76); if (shots[i]) g.drawImage(shots[i], x, y, 136, 76); }
-      g.fillStyle = '#000'; g.fillRect(330, 72, 672, 330);
-    },
-    strip: { x: 0, y: y0 - 14, w: W, h: H - y0 - 34, period, speed: 46, draw(g) {
-      g.translate(0, 14 - y0); g.fillStyle = '#0f0f11'; g.fillRect(0, y0 - 14, period, H); g.fillStyle = '#5a5a60'; for (let x = 0; x < period; x += 23) g.fillRect(x, y0 - 12, 2, 8);
-      tracks.forEach((a, r) => a.forEach(([x, w, c]) => { const y = y0 + 6 + (2 - r) * 52; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, 46, 6); g.fill(); g.fillStyle = '#ffffff1c'; g.fillRect(x, y, w, 10); }));
-      g.fillStyle = '#24474c'; g.fillRect(0, y0 + 168, period, 92); g.fillStyle = '#79a9ae'; for (let i = 0; i < period / 4; i++) { const h = (.25 + .75 * Math.abs(Math.sin(i * .11))) * (.4 + rnd() * .6) * 78; g.fillRect(i * 4, y0 + 214 - h / 2, 2.4, h); }
-    } } });
-}
+// What the monitors show: the works page itself, the same one the visitor lands on.
+// `end` is the camera at the end of the way in. Each point of the glass shows what will stand at its place on the page then,
+// so moving in only makes the picture bigger. `rect` is the part of the page that the texture holds.
+const hallUniforms = () => ({ hall: { value: null }, rect: { value: new THREE.Vector4(0, 0, 1, 1) }, end: { value: new THREE.Matrix4() }, mixv: { value: 0 }, on: { value: 0 }, time: { value: 0 } });
+const hallVertex = 'uniform mat4 end;varying vec2 u;varying vec3 n;varying vec3 v;varying vec4 at;void main(){u=uv;n=normalMatrix*normal;vec4 w=modelMatrix*vec4(position,1.),p=viewMatrix*w;at=end*w;v=-p.xyz;gl_Position=projectionMatrix*p;}';
+const hallGlsl = `uniform sampler2D hall;uniform vec4 rect;uniform float mixv,on,time;varying vec2 u;varying vec3 n;varying vec3 v;varying vec4 at;
+      vec3 page(vec4 a){ return texture2D(hall,clamp((a.xy/a.w*.5+.5-rect.xy)/rect.zw,0.,1.)).rgb; }`;

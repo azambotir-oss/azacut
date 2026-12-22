@@ -32,11 +32,11 @@ function start() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; 
   const rooms = {}, halls = {}; let room, kind, hall;
   const camR = new THREE.PerspectiveCamera(35, 1, .1, 120), camH = new THREE.PerspectiveCamera(58, 1, .1, 160);
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 });
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }), pic = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }); // rt: the page during the way in; pic: the page on the monitor
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = p => p * p * (3 - 2 * p);
   let W = 1, H = 1, portrait = false, ratio = Math.min(devicePixelRatio || 1, 2, Math.max(.8, Math.sqrt(6.5e6 / (innerWidth * innerHeight))));
 
-  function sharpness() { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); const s = renderer.getDrawingBufferSize(new THREE.Vector2()); rt.setSize(s.x, s.y); room.screenM.uniforms.res.value.copy(s); }
+  function sharpness() { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); const s = renderer.getDrawingBufferSize(new THREE.Vector2()); rt.setSize(s.x, s.y); }
   function resize() {
     W = innerWidth; H = innerHeight; portrait = W / H < .85;
     camR.aspect = camH.aspect = W / H; camH.fov = hall.fov(portrait); camR.updateProjectionMatrix(); camH.updateProjectionMatrix();
@@ -159,7 +159,7 @@ function start() {
   // --- dots over things in the room
   let dots = {};
   function setRoom(k) {
-    kind = k; if (!rooms[k]) { rooms[k] = (k === 'retro' ? buildRoom : buildStudio)(renderer); rooms[k].start(); } room = rooms[k]; room.screenM.uniforms.hall.value = rt.texture;
+    kind = k; if (!rooms[k]) { rooms[k] = (k === 'retro' ? buildRoom : buildStudio)(renderer); rooms[k].start(); } room = rooms[k]; room.scene.add(veil); picKey = '';
     dots = {}; $('dots').textContent = ''; for (const [n, q] of Object.entries(room.spots)) { const b = document.createElement('button'); b.innerHTML = `<i></i><span>${esc(q.label)}</span>`; b.setAttribute('aria-label', q.label); b.addEventListener('click', () => go(n)); $('dots').append(b); dots[n] = b; }
     dots.screen.className = 'see'; $('swap').textContent = k === 'retro' ? 'Real room' : 'Retro room'; yawT = pitchT = 0; zoom = 1; resize();
   }
@@ -236,8 +236,38 @@ function start() {
     if (f) { look = f.at(); d = f.d * (portrait ? 1.7 : 1); const sh = d * t; portrait ? look.y -= sh * ({ award: .36, contact: .5 }[openPanel] || .6) : look.x += sh * a * Math.min(.45, 220 / W); y = f.y; x = f.x; }
     const goal = V(look.x + Math.sin(y) * Math.cos(x) * d, look.y + Math.sin(x) * d, look.z + Math.cos(y) * Math.cos(x) * d), w2 = drag ? 26 : 7; if (still) { posR.copy(goal); tgtR.copy(look); } else { spring(posR, posV, goal, w2, dt); spring(tgtR, tgtV, look, w2, dt); }
     camR.position.copy(posR); const tg = tgtR.clone();
-    if (p > 0) { const e = ease(p), E = room.eye, dz = Math.min(room.fill[0] / t, room.fill[1] / (t * a)) * .82; camR.position.lerp(V(E.x, E.y, E.z + dz), e); tg.lerp(V(E.x, E.y, E.z - .8), Math.min(1, e * 1.6)); room.screenM.uniforms.mixv.value = ease(clamp((p - .3) / .45, 0, 1)); } else room.screenM.uniforms.mixv.value = 0;
+    const u = room.screenM.uniforms; if (p > 0) { const e = ease(p); aim(); camR.position.lerp(camE.position, e); tg.lerp(V(camE.position.x, camE.position.y, room.glass.z - .8), Math.min(1, e * 1.6)); u.mixv.value = ease(clamp((p - .4) / .52, 0, 1)); } else u.mixv.value = 0; veil.visible = u.mixv.value > 0 || veil.warm; veil.warm = false;
     camR.lookAt(tg);
+  }
+
+  // --- the page on the monitor
+  // camE is where the way in ends. There the works on the monitor stand exactly where they stand on the page.
+  const camE = new THREE.PerspectiveCamera(35, 1, .1, 120), END = new THREE.Matrix4(), part = new THREE.Vector4(0, 0, 1, 1), q1 = V(); let picKey = '';
+  const veilU = { hall: { value: null }, rect: { value: part }, end: { value: END }, mixv: { value: 0 } };
+  // Around the monitor the room gives way to the rest of the page.
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShaderMaterial({ uniforms: veilU, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'uniform mat4 end;varying vec4 at;void main(){vec4 w=modelMatrix*vec4(position,1.);at=end*w;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader: `uniform sampler2D hall;uniform vec4 rect;uniform float mixv;varying vec4 at;void main(){ vec2 s=at.xy/at.w*.5+.5,q=(s-rect.xy)/rect.zw; vec3 h=texture2D(hall,clamp(q,0.,1.)).rgb; h=mix(h,vec3(.0033,.003,.0037),max(smoothstep(0.,.25,length(max(abs(s-.5)-.5,0.))),smoothstep(0.,.05,length(max(abs(q-.5)-.5,0.))))); gl_FragColor=vec4(h,mixv);
+      #include <colorspace_fragment>
+    }` })); veil.renderOrder = 10; veil.frustumCulled = false; veil.visible = false;
+  function aim() {
+    const g = room.glass, t = Math.tan(camR.fov * Math.PI / 360), a = camR.aspect, wide = Math.max(1.1, portrait ? .48 * g.w / g.h : 0), dz = g.edge + g.w / (t * a * wide); // wide: the glass against the width of the page
+    let y = 0; if (hall.mid) { hallCam(0); camH.updateMatrixWorld(); y = q1.set(...hall.mid()).project(camH).y; }
+    camE.fov = camR.fov; camE.aspect = a; camE.updateProjectionMatrix(); camE.position.set(g.x, g.y - y * t * dz, g.z + dz); camE.updateMatrixWorld(); END.multiplyMatrices(camE.projectionMatrix, camE.matrixWorldInverse);
+    room.screenM.uniforms.end.value = END; room.screenM.uniforms.rect.value = part;
+  }
+  // The part of the page that is needed: all of the glass and the page around it, or only what `cam` sees of them.
+  function crop(cam) {
+    const g = room.glass; let x0 = 0, x1 = 1, y0 = 0, y1 = 1; const at = (x, y, z) => { q1.set(x, y, z).applyMatrix4(END); return [q1.x * .5 + .5, q1.y * .5 + .5]; };
+    for (const i of [-1, 1]) for (const z of [g.z, g.z + g.edge]) { const [x, y] = at(g.x + i * g.w, g.y + i * g.h, z); x0 = Math.min(x0, x); x1 = Math.max(x1, x); if (!cam) { y0 = i < 0 ? Math.min(z === g.z ? 1 : y0, y) : y0; y1 = i > 0 ? Math.max(z === g.z ? 0 : y1, y) : y1; } else { y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+    if (cam) {
+      cam.updateMatrixWorld(); let a0 = 9, a1 = -9, b0 = 9, b1 = -9, ok = true; for (const i of [-1, 1]) for (const j of [-1, 1]) { const d = V(i, j, .5).unproject(cam).sub(cam.position); if (d.z > -.01) { ok = false; break; } d.multiplyScalar((g.z - cam.position.z) / d.z).add(cam.position); const [x, y] = at(d.x, d.y, g.z); a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, y); b1 = Math.max(b1, y); }
+      if (ok) { const m = .05 * (1 - ease(p)); x0 = Math.max(x0, a0 - m); x1 = Math.min(x1, a1 + m); y0 = Math.max(y0, b0 - m); y1 = Math.min(y1, b1 + m); }
+    }
+    part.set(x0, y0, x1 - x0, y1 - y0);
+  }
+  function page(to) {
+    camH.setViewOffset(W, H, part.x * W, (1 - part.y - part.w) * H, part.z * W, part.w * H); renderer.setRenderTarget(to); renderer.render(hall.scene, camH); renderer.setRenderTarget(null); camH.clearViewOffset();
+    room.screenM.uniforms.hall.value = veilU.hall.value = to.texture;
   }
   function hallCam(dt) {
     let pos, tg; const t = Math.tan(camH.fov * Math.PI / 360);
@@ -253,18 +283,19 @@ function start() {
   }
 
   // --- loop
-  let prev = 0, T = 0, step1 = 1 / 60, warm = 0, n = 0, sum = 0, before = 0, tries = 0;
+  let prev = 0, T = 0, step1 = 1 / 60, n = 0, sum = 0, before = 0, tries = 0;
   // If a device can't keep up, the picture gets a little less sharp until it moves freely. If that doesn't help, it goes back.
   function pace(raw) {
     if (raw > .15 || T < 2.5 || tries > 5 || document.hidden) { n = sum = 0; return; } sum += raw; if (++n < 50) return; const avg = sum / n; n = sum = 0;
     if (before && avg > before * .93) { ratio /= .82; tries = 9; sharpness(); return; }
     const low = (devicePixelRatio || 1) >= 2 ? 1 : .7; if (avg > .0195 && ratio > low) { before = avg; ratio = Math.max(low, ratio * .82); tries++; sharpness(); } else before = 0;
   }
-  // The timeline is made ready while the visitor is still in the room, so the way in has nothing left to load.
+  // The page on the monitor is drawn once, and again only when a cover arrives or the window changes. The way in then has nothing left to load.
   function ready() {
-    if (mode !== 'room' || T < .5 || warm > 2 || cardLine.length) return;
-    if (!warm) { hall.update(0, S, 0, still, .016); warm = 1; return; }
-    snapH = true; hallCam(.016); if (warm === 1) { renderer.setRenderTarget(rt); renderer.render(hall.scene, camH); renderer.setRenderTarget(null); } else renderer.render(hall.scene, camH); warm++; // the room is drawn over it in the same frame
+    if (mode !== 'room') return; const key = [W, H, kind, hall.kind, hall.lift, S.toFixed(2), hall.items.reduce((n, i) => n + (i.tex ? 1 : 0), 0)].join(); if (key === picKey) return; picKey = key;
+    hall.update(0, S, 0, true, 1); snapH = true; hallCam(0); aim(); crop();
+    const px = Math.min(2048, W * ratio * 1.5); pic.setSize(Math.round(px), Math.round(px * part.w * H / (part.z * W))); page(pic);
+    if (!hall.warm && hall.items.some(i => i.tex)) { hall.warm = true; renderer.render(hall.scene, camH); veil.warm = true; } // everything the way in and the page need is made ready now; the room is drawn over it in the same frame
   }
   function frame(now) {
     requestAnimationFrame(frame); const raw = (now - prev) / 1000; prev = now; step1 += (clamp(raw, .001, .05) - step1) * (raw > .04 ? 1 : .25); const dt = step1; T += dt; pace(raw); // small timer jitter is smoothed out
@@ -276,12 +307,12 @@ function start() {
     const f = 1 - Math.exp(-dt * (drag ? 24 : 7)), fm = 1 - Math.exp(-dt * 6); mxS += (mx - mxS) * fm; myS += (my - myS) * fm; if (hoverAt && !drag) hover(); yaw += (yawT + (still ? 0 : mx * .07) - yaw) * f; pitch += (pitchT + (still ? 0 : my * .03) - pitch) * f; look += (lookT - look) * f; if (!drag) lookT *= 1 - dt * .8;
     if (settle > 0 && !drag) { settle -= dt; if (settle <= 0 && hall.kind === 'strip') ST = hall.nearest(ST).s; }
     const v = ST - S; if (still) S = ST; else { const w = hall.kind === 'strip' ? drag ? 40 : 11 : 6, e = Math.exp(-w * dt), x = -v, q = (SV + w * x) * dt; S = ST + (x + q) * e; SV = (SV - w * q) * e; }
-    ready(); nextCard(renderer, S);
+    nextCard(renderer, S); ready();
     if (mode !== 'room') { hallCam(dt); hall.update(T, S, v, still, dt); }
     if (mode !== 'hall') { roomCam(dt); room.update(T, dt, still); if (mode === 'room') placeDots(); }
     if (mode !== 'room' && hall.kind === 'strip') { showNow(); listen(dt); }
     if (mode === 'hall') { hud(); renderer.setRenderTarget(null); renderer.render(hall.scene, camH); }
-    else { if (mode === 'move' && room.screenM.uniforms.mixv.value > 0) { hud(); renderer.setRenderTarget(rt); renderer.render(hall.scene, camH); renderer.setRenderTarget(null); } renderer.render(room.scene, camR); }
+    else { if (mode === 'move') { hud(); crop(camR); veilU.mixv.value = room.screenM.uniforms.mixv.value; page(rt); } renderer.render(room.scene, camR); }
   }
   addEventListener('resize', resize); setHall(location.hash === '#fly' ? 'corridor' : 'strip'); setRoom(location.hash === '#retro' ? 'retro' : 'studio'); mark(); cv.classList.add('on'); requestAnimationFrame(frame);
 }
