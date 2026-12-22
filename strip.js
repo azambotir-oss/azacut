@@ -5,11 +5,11 @@ function buildStrip() {
   const items = [], sections = [], D = 4.3; let s = 0;
   const section = (key, name, sub) => { sections.push({ key, name, sub, s }); };
   const put = o => { items.push({ ...o, s, k: 1, side: items.length % 2 ? 1 : -1, sec: sections[sections.length - 1].key }); s += D; };
-  section('top', 'Most viewed', 'My top 5 music videos'); CLIPS.slice(0, 5).forEach((c, i) => put({ t: c.t, a: `${c.a} · ${c.v} views`, id: c.id, n: i + 1, top: true }));
+  section('top', 'Most viewed', 'My top 5 music videos'); CLIPS.slice(0, 5).forEach((c, i) => put({ c: c.c, t: c.t, a: `${c.a} · ${c.v} views`, id: c.id, n: i + 1, top: true }));
   section('films', 'Films', 'Oltin Humo 2025, Best Film Editing'); put({ t: 'Daydi shamol', a: 'Feature film · Editor and colorist', id: 'CiZ2JErUS4Q' }); put({ t: 'Musiqa bu sevgi', a: 'Feature film · Editor · Coming soon' });
-  section('clips', 'Music videos', '5 billion+ combined YouTube views'); CLIPS.slice(5).forEach((c, i) => put({ t: c.t, a: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id, n: i + 6 }));
+  section('clips', 'Music videos', '5 billion+ combined YouTube views'); CLIPS.slice(5).forEach((c, i) => put({ c: c.c, t: c.t, a: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id, n: i + 6 }));
   section('concerts', 'Concert films', 'Full live shows'); CONCERTS.forEach(c => put({ t: c.t, a: c.d, id: c.id }));
-  section('directed', 'Directed', 'Music videos I directed'); DIRECTED.forEach(c => put({ t: c.t, a: c.d, id: c.id }));
+  section('directed', 'Directed', 'Music videos I directed'); DIRECTED.forEach(c => put({ c: c.c, t: c.t, a: c.d, id: c.id }));
   const END = items[items.length - 1].s;
   const color = { top: '#a8324a', films: '#b08a3c', clips: '#7a1e2e', concerts: '#55555c', directed: '#2f5a61' };
   const basic = (c, more = {}) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, ...more });
@@ -48,12 +48,12 @@ function buildStrip() {
     scene, items, sections, END, pick: items.map(i => i.m), kind: 'strip', lead: .5, leadItem: 2.1, miniOff: 0,
     toSection: q => q.s, toItem: it => it.s, fov: () => 40,
     nearest: S => items.reduce((a, b) => Math.abs(b.s - S) < Math.abs(a.s - S) ? b : a),
-    unitsPerPx: 0, portrait: false,
+    unitsPerPx: 0, portrait: false, lift: 0, // lift: how many pixels higher the works stand while the player is open
     layout(portrait) { this.portrait = portrait; },
     cam(S, sel, cam, V, mx, my) {
       const t = Math.tan(cam.fov * Math.PI / 360), d = this.portrait ? 6.85 / (t * cam.aspect) : Math.max(12.6 / (t * cam.aspect), 15);
       // A wide screen always fits five works, centred in the space between the menu and the controls.
-      const upp = 2 * t * d / innerHeight, y = this.portrait ? 2.8 - (innerHeight / 2 - (innerHeight - 226) / 2) * upp : innerHeight <= 480 ? 1.9 : 2.4 - 134 * t * d / innerHeight; scene.fog.near = d + 2; scene.fog.far = d + 24;
+      const upp = 2 * t * d / innerHeight, y = this.portrait ? 2.8 - (innerHeight / 2 - (innerHeight - 226) / 2 + this.lift) * upp : innerHeight <= 480 ? 1.9 : 2.4 - 134 * t * d / innerHeight; scene.fog.near = d + 2; scene.fog.far = d + 24;
       const x = S + (gapL(S) - gapR(S)) * (this.portrait ? 1.7 : D + .02);
       this.unitsPerPx = this.portrait ? D / 80 : 2 * t * cam.aspect * (d - 1) / innerWidth;
       return [V(x + mx * .5, y + (this.portrait ? 5 : 1.7) - my * .3, d), V(x, y, 0)];

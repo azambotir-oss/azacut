@@ -40,7 +40,7 @@ function start() {
   function resize() {
     W = innerWidth; H = innerHeight; portrait = W / H < .85;
     camR.aspect = camH.aspect = W / H; camH.fov = hall.fov(portrait); camR.updateProjectionMatrix(); camH.updateProjectionMatrix();
-    sharpness(); room.layout(portrait); renderer.shadowMap.needsUpdate = true; hall.layout(portrait); mini();
+    sharpness(); room.layout(portrait); renderer.shadowMap.needsUpdate = true; hall.layout(portrait); if (open) { open = false; showSound(); } mini();
   }
 
   // --- state
@@ -57,7 +57,7 @@ function start() {
     if (mode === 'hall') { ST = at; if (still) S = at; return; }
     S = ST = at; SV = 0; snapH = true; mode = 'move'; dir = 1; B.classList.add('busy'); $('hall').hidden = false; if (still) p = .999; mark();
   }
-  function leave() { if (mode !== 'hall') return; panel(null); select(null); mode = 'move'; dir = -1; B.classList.add('busy'); if (still) p = .001; mark(); }
+  function leave() { if (mode !== 'hall') return; panel(null); select(null); mode = 'move'; dir = -1; showSound(); B.classList.add('busy'); if (still) p = .001; mark(); }
   function go(n) {
     if (mode === 'move') return;
     if (n === 'room') { mode === 'hall' ? leave() : panel(null); }
@@ -89,6 +89,25 @@ function start() {
   const shift = d => { const l = hall.items, i = l.indexOf(hall.nearest(ST)); slide(l[clamp(i + d, 0, l.length - 1)]); };
   let nowAt = null;
   function showNow() { const it = hall.nearest(S); if (it === nowAt) return; nowAt = it; $('nt').textContent = it.t; $('na').textContent = it.a; $('nw').hidden = !it.id; if (it.id) $('nw').href = 'https://youtu.be/' + it.id; markFolks(); }
+  // --- sound: stopping on a clip plays a piece of its chorus in a small YouTube player
+  const yt = document.createElement('div'), snd = document.createElement('button'); yt.id = 'yt'; yt.innerHTML = '<p></p>'; $('now').after(yt); snd.id = 'snd'; $('write').before(snd);
+  snd.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="yes" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="no" d="M17 9.5l5 5M22 9.5l-5 5"/></svg>';
+  let sound = true, open = false, rest = 0, lift = 0; try { sound = localStorage.getItem('sound') !== 'off'; } catch (e) {}
+  const roomy = matchMedia('(min-height:481px)');
+  chorus.init(yt, s => { yt.classList.toggle('tap', s === 'tap'); if (s === 'tap') yt.firstChild.textContent = 'Tap the video to start the sound'; if (s === 'dead') showSound(); });
+  // The player is on screen only while the simple timeline is, and never under a panel
+  function showSound() {
+    snd.classList.toggle('on', sound); snd.setAttribute('aria-pressed', sound); snd.setAttribute('aria-label', 'Sound of the clips'); snd.title = sound ? 'Turn the sound off' : 'Turn the sound on'; B.classList.toggle('nosound', chorus.dead);
+    const now = sound && !chorus.dead && roomy.matches && hall.kind === 'strip' && mode === 'hall'; if (now === open) return; open = now; rest = 0; if (!now) chorus.leave();
+    B.classList.toggle('snd', now); lift = now && portrait ? Math.max(0, (H - 226 - 112 - $('now').getBoundingClientRect().top) / 2) : 0; miniBase = null; miniAt = -1;
+  }
+  snd.addEventListener('click', () => { sound = !sound; try { localStorage.setItem('sound', sound ? 'on' : 'off'); } catch (e) {} showSound(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { chorus.hush(); rest = -1; } }); $('nw').addEventListener('click', () => { chorus.hush(); rest = -1; });
+  function listen(dt) {
+    if (!open) return; const moving = drag || Math.abs(ST - S) > .06;
+    if (openPanel || moving) { if (rest) { if (openPanel || Math.abs(S - nowAt.s) > .8 || Math.abs(ST - nowAt.s) > .8) { chorus.hush(); rest = 0; } } return; }
+    if (rest >= 0 && rest < .4) { rest += dt; if (rest >= .4) chorus.play(nowAt); }
+  }
   $('nl').addEventListener('click', () => shift(-1)); $('nr').addEventListener('click', () => shift(1));
   // --- artists: a small row under the works. A tap brings up that artist's works and moves the timeline to the first of them.
   const folks = document.createElement('div'); folks.id = 'folks'; folks.setAttribute('role', 'group'); folks.setAttribute('aria-label', 'Find an artist'); $('now').after(folks);
@@ -122,7 +141,7 @@ function start() {
     B.classList.toggle('strip', k === 'strip'); $('style').textContent = k === 'strip' ? 'Fly-through view' : 'Simple view'; $('now').hidden = k !== 'strip'; nowAt = null; miniAt = -1; look = lookT = 0; snapH = true; lastSec = '';
     $('tip').textContent = k === 'strip' ? 'Swipe left and right. Tap a cover to watch it.' : 'Swipe or scroll to move along the timeline. Tap a frame to watch it.';
     SV = 0; if (sec) S = ST = clamp(hall.toSection(hall.sections.find(q => q.key === sec) || hall.sections[hall.sections.length - 1]), 0, hall.END);
-    if (k === 'strip') { if (!groups) { groups = findGroups(); showFolks(); } } if (room) resize();
+    if (k === 'strip') { if (!groups) { groups = findGroups(); showFolks(); } } if (room) resize(); showSound();
   }
   $('style').addEventListener('click', () => { if (mode === 'hall') { panel(null); setHall(hall.kind === 'strip' ? 'corridor' : 'strip'); } });
 
@@ -165,7 +184,7 @@ function start() {
   const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; ST = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)).s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') { if (h && h.id && Math.abs(ST - S) < 2) tapped = h; hall.kind === 'strip' ? h && slide(h) : select(h); } } } if (!pts.size) drag = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   // A tap on a cover opens its video. This waits for the click event, because phones block new pages opened earlier, and uses a real link, so it is counted like the button. While the row is still running, a tap only stops it on that cover.
-  cv.addEventListener('click', () => { if (!tapped) return; const a = document.createElement('a'); a.href = 'https://youtu.be/' + tapped.id; a.target = '_blank'; a.rel = 'noopener'; a.hidden = true; tapped = null; B.append(a); a.click(); a.remove(); });
+  cv.addEventListener('click', () => { if (!tapped) return; const a = document.createElement('a'); a.href = 'https://youtu.be/' + tapped.id; a.target = '_blank'; a.rel = 'noopener'; a.hidden = true; tapped = null; chorus.hush(); rest = -1; B.append(a); a.click(); a.remove(); });
   cv.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY * (e.deltaMode ? 30 : 1); if (mode === 'room') { zoom = clamp(zoom + d * .0006, .5, 1.15); if (zoom <= .51) dive('top'); } else if (mode === 'hall') { if (sel) select(null); untip(); ST = clamp(ST + (d + e.deltaX) * (hall.kind === 'strip' ? .018 : .03), 0, hall.END); settle = .35; } }, { passive: false });
   addEventListener('keydown', e => {
     if (e.target.matches('input')) { if (e.key === 'Escape') panel(null); return; }
@@ -242,7 +261,7 @@ function start() {
     requestAnimationFrame(frame); const raw = (now - prev) / 1000; prev = now; step1 += (clamp(raw, .001, .05) - step1) * (raw > .04 ? 1 : .25); const dt = step1; T += dt; pace(raw); // small timer jitter is smoothed out
     if (mode === 'move') {
       p = clamp(p + dir * dt / 2.1, 0, 1);
-      if (dir > 0 && p >= 1) { mode = 'hall'; B.classList.remove('in-room', 'busy'); tip(); mark(); }
+      if (dir > 0 && p >= 1) { mode = 'hall'; B.classList.remove('in-room', 'busy'); tip(); mark(); showSound(); }
       if (dir < 0 && p <= 0) { mode = 'room'; B.classList.add('in-room'); B.classList.remove('busy'); $('hall').hidden = true; mark(); }
     }
     const f = 1 - Math.exp(-dt * (drag ? 24 : 7)), fm = 1 - Math.exp(-dt * 6); mxS += (mx - mxS) * fm; myS += (my - myS) * fm; if (hoverAt && !drag) hover(); yaw += (yawT + (still ? 0 : mx * .07) - yaw) * f; pitch += (pitchT + (still ? 0 : my * .03) - pitch) * f; look += (lookT - look) * f; if (!drag) lookT *= 1 - dt * .8;
@@ -251,7 +270,7 @@ function start() {
     ready(); nextCard(renderer, S);
     if (mode !== 'room') { hallCam(dt); hall.update(T, S, v, still, dt); }
     if (mode !== 'hall') { roomCam(dt); room.update(T, dt, still); if (mode === 'room') placeDots(); }
-    if (mode !== 'room' && hall.kind === 'strip') showNow();
+    if (mode !== 'room' && hall.kind === 'strip') { showNow(); hall.lift += (lift - hall.lift) * (still ? 1 : 1 - Math.exp(-dt * 7)); listen(dt); }
     if (mode === 'hall') { hud(); renderer.setRenderTarget(null); renderer.render(hall.scene, camH); }
     else { if (mode === 'move' && room.screenM.uniforms.mixv.value > 0) { hud(); renderer.setRenderTarget(rt); renderer.render(hall.scene, camH); renderer.setRenderTarget(null); } renderer.render(room.scene, camR); }
   }
