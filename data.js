@@ -114,7 +114,7 @@ const CONCERTS = [
   {"t":"Ozoda: Yangi shou 2025","d":"Full concert · 2025","id":"-b200nRfHLQ","c":2618}
 ];
 const DIRECTED = [
-  {"t":"Me love me","d":"DNDM · 2025 · 3M views","id":"hcTjBs23CKo","c":69},
+  {"t":"Me love me","d":"Davvi · 2025 · 3M views","id":"hcTjBs23CKo","c":69},
   {"t":"Ayt sevmadimmi","d":"Shohrux (Ummon) · 2025 · 2M views","id":"wfZM7O9e-nE","c":108},
   {"t":"Bilasan","d":"Asadbek · 2026","id":"wkVPGZ6MzdM","c":56}
 ];
@@ -133,6 +133,6 @@ const ARTISTS = [
   {"n":"Elyor Meliboyev","h":"elyormeliboyev"},
   {"n":"Massa","h":"Massa_38"},
   {"n":"Alem","h":"alem_uz"},
-  {"n":"DNDM","h":"dndmdnd"},
+  {"n":"Davvi","h":"dndmdnd"},
   {"n":"Mustafo","h":"Muzalar"}
 ];
