@@ -60,7 +60,7 @@ function buildStudio(renderer) {
     for (let k = 0; k < 26; k++) { const cx = Math.random() * w, cy = Math.random() * h; for (let i = 0; i < 34; i++) { const x = cx + (Math.random() + Math.random() - 1) * 85 | 0, y = cy + (Math.random() + Math.random() - 1) * 70 | 0; g.fillStyle = `rgba(190,190,192,${.12 + Math.random() * .3})`; if (Math.random() < .35) { g.fillRect(x, y, 5, 2); g.fillRect(x, y, 2, 5); } else g.fillRect(x, y, 2, 2); } } });
   add(block(18, 8.2, .42, .15, .06).rotateX(-Math.PI / 2), std('#1d1c1d', .55, 0, { envMapIntensity: .4 }), 0, -.21, 1.3);
   add(new THREE.PlaneGeometry(17.8, 8).rotateX(-Math.PI / 2), std('#a8a6a8', .62, 0, { map: deskT, envMapIntensity: .28 }), 0, .003, 1.3).castShadow = false;
-  add(block(8.8, 3.7, .07, .16, .02).rotateX(-Math.PI / 2), std('#0e0e0f', .8, 0, { envMapIntensity: .22 }), .75, .035, 2.75);
+  add(block(8.8, 3.7, .07, .16, .02).rotateX(-Math.PI / 2), std('#0e0e0f', .8, 0, { envMapIntensity: .22 }), 0, .035, 2.75);
   for (const x of [-7.4, 7.4]) add(new THREE.BoxGeometry(.6, 12, 1), std('#141415', .5, .4), x, -6.4, 1.3);
 
   // Curved monitor
@@ -89,8 +89,6 @@ function buildStudio(renderer) {
   add(new THREE.BoxGeometry(.16, .025, .02), powerM, 0, 0, 0, power, false); add(new THREE.BoxGeometry(.7, .4, .05), new THREE.MeshBasicMaterial({ visible: false }), 0, 0, .05, power, false);
   mon.traverse(o => { o.userData.act = 'screen'; }); pickable.push(mon); spots.screen = { obj: mon, label: 'See my work', off: V(0, 0, .1) };
   add(block(.52, 1.9, .2, .04, .015), std('#26272b', .3, .8), 0, .95, -.8); { const s = new THREE.Shape(); s.moveTo(-1.35, -.55); s.lineTo(1.35, -.55); s.lineTo(1.05, .5); s.lineTo(-1.05, .5); add(new THREE.ExtrudeGeometry(s, { depth: .05, bevelSize: .02, bevelThickness: .02 }).rotateX(-Math.PI / 2), std('#3a3d44', .3, .85), 0, .02, -.75); }
-  const tube = (pts, r, mat, n = 60) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), n, r, 7), mat);
-  tube([[-.7, 1.2, -.7], [-.5, .5, -.6], [-.1, .3, -.4], [.1, .06, .3], [.2, .05, 1.4]], .03, black); tube([[.2, 1.2, -.7], [.5, .5, -.9], [.65, .02, -1.2]], .03, black); tube([[4.3, 1.1, -1], [4, .55, -1.2], [3.2, .35, -1.3], [2.7, .03, -1.6]], .03, black);
 
   // Speakers
   const cloth = canvasTex(256, 256, g => { g.fillStyle = '#19191a'; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 4) for (let x = 0; x < 256; x += 4) { g.fillStyle = (x + y) % 8 ? '#101011' : '#29292b'; g.fillRect(x, y, 2, 2); } }); cloth.wrapS = cloth.wrapT = THREE.RepeatWrapping; cloth.repeat.set(3, 4);
@@ -112,7 +110,7 @@ function buildStudio(renderer) {
   spot('music', speakers[1], 'Music', V(0, .3, 1.15)); speakers[0].traverse(o => { o.userData.act = 'music'; }); pickable.push(speakers[0]);
 
   // Keyboard with coloured light under the keys
-  const kb = new THREE.Group(); kb.position.set(.75, .13, 2.35); kb.rotation.x = .07; scene.add(kb);
+  const kb = new THREE.Group(); kb.position.set(0, .13, 2.35); kb.rotation.x = .07; scene.add(kb);
   add(block(3.62, 1.28, .13, .05, .025).rotateX(-Math.PI / 2), std('#1a1a1c', .35, .6), 0, 0, 0, kb);
   const rgbT = canvasTex(512, 16, (g, w, h) => { const r = g.createLinearGradient(0, 0, w, 0); [['#18c8d8', 0], ['#22d0c0', .3], ['#28e070', .5], ['#c838e8', .66], ['#e8d020', .8], ['#f04a28', .92], ['#18c8d8', 1]].forEach(([c, a]) => r.addColorStop(a, c)); g.fillStyle = r; g.fillRect(0, 0, w, h); }); rgbT.wrapS = THREE.RepeatWrapping;
   add(new THREE.PlaneGeometry(3.52, 1.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: rgbT }), 0, .072, 0, kb, false);
@@ -127,16 +125,17 @@ function buildStudio(renderer) {
   const rgbL = new THREE.PointLight('#38d0d8', .35, 3, 1.8); rgbL.position.set(0, .15, 3.2); scene.add(rgbL);
 
   // Mouse
-  const mouse = buildMouse(); mouse.position.set(3.65, .07, 2.5); mouse.rotation.y = .22; scene.add(mouse);
+  const mouse = buildMouse(); mouse.position.set(2.5, .07, 2.5); mouse.rotation.y = .1; scene.add(mouse);
 
   // Mug
   const mug = new THREE.Group(); scene.add(mug); const cream = std('#cfc0b0', .45);
   add(new THREE.LatheGeometry([[0, 0], [.27, 0], [.31, .05], [.4, .92], [.385, .95], [.36, .92], [.28, .1], [0, .08]].map(p => new THREE.Vector2(...p)), 40), cream, 0, 0, 0, mug); add(new THREE.TorusGeometry(.23, .055, 12, 28, Math.PI * 1.1).rotateZ(-Math.PI / 2 - .15), cream, .33, .5, 0, mug);
 
-  // Headphones with the green cable
+  // Headphones. aza wants a tidy desk without cables, only the short green leads at the headband; true brings the long green cable back.
+  const LONG_CABLE = false;
   const hp = new THREE.Group(); scene.add(hp); const hs = buildHeadset(); hs.position.y = .4; hs.rotation.set(-1.28, .62, 0, 'YXZ'); hp.add(hs); hs.updateMatrixWorld(true);
   const green = std('#4fae35', .5), cable = new THREE.Group(); hp.add(cable); const plug = hs.userData.plug.clone().applyMatrix4(hs.matrix);
-  { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([plug, plug.clone().add(V(.1, -.16, .3)), ...[[.1, .06, 1.15], [.42, .1, 1.35], [.38, .1, 1.62], [-.2, .08, 1.75], [-1, .04, 1.7], [-1.6, .03, 1.45], [-1.35, .03, 1.2], [-.6, .05, 1.42], [.1, .08, 1.95], [.5, .1, 2.1]].map(p => V(...p))]), 120, .026, 7), green); m.castShadow = true; cable.add(m); }
+  { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([plug, plug.clone().add(V(.1, -.16, .3)), ...[[.1, .06, 1.15], [.42, .1, 1.35], [.38, .1, 1.62], [-.2, .08, 1.75], [-1, .04, 1.7], [-1.6, .03, 1.45], [-1.35, .03, 1.2], [-.6, .05, 1.42], [.1, .08, 1.95], [.5, .1, 2.1]].map(p => V(...p))]), 120, .026, 7), green); m.castShadow = true; cable.add(m); hs.userData.stub.visible = LONG_CABLE; }
   spot('list', hp, 'All videos', V(0, .75, .2));
 
   // Phone, lying screen up beside the mouse
@@ -181,9 +180,9 @@ function buildStudio(renderer) {
       // A phone sees only the middle of the desk, so things move closer together. The statue always stands on the left speaker.
       speakers.forEach((s, i) => s.position.set((i ? 1 : -1) * (portrait ? 4.95 : 5.35), 1.28, portrait ? -.95 : -.55));
       tro.position.set(speakers[0].position.x, 2.56, speakers[0].position.z + .1); tro.rotation.y = .2; tro.scale.setScalar(portrait ? 1.12 : 1.02); troL.position.copy(tro.position).add(V(.9, 1.9, 2.1));
-      portrait ? hp.position.set(-2.4, .07, 2.3) : hp.position.set(-1.72, .07, .8); cable.visible = !portrait;
-      portrait ? mug.position.set(-3.7, 0, 2.7) : mug.position.set(5.6, 0, 2.5); mug.rotation.y = -.2;
-      ph.position.set(portrait ? 4.35 : 3.62, .115, portrait ? 1.75 : 1.3); ph.rotation.set(-Math.PI / 2, 0, -.16); mouse.position.x = portrait ? 3.65 : 3.2;
+      portrait ? hp.position.set(-2.95, .07, 1.7) : hp.position.set(-1.95, .07, .75); cable.visible = LONG_CABLE && !portrait;
+      portrait ? mug.position.set(-4.3, 0, 2.8) : mug.position.set(5.6, 0, 2.5); mug.rotation.y = -.2;
+      ph.position.set(3.5, .115, 2.05); ph.rotation.set(-Math.PI / 2, 0, -.06);
     },
     update(t, dt, still) {
       on += Math.min(1, dt * 4) * (target - on); screenM.uniforms.on.value = on; if (target) ui.update(t, dt);
@@ -275,7 +274,7 @@ function buildHeadset() {
     tube([V(ex, ey - .04, 0), V(s * .56, ey - .16, .06), V(s * .5, .6, .06), V(s * .54, .46, .02)], .02, green);
   }
   add(new THREE.CylinderGeometry(.075, .075, .15, 24).rotateX(Math.PI / 2), rod, -.62, -.16, .36); add(new THREE.CylinderGeometry(.025, .025, .03, 14).rotateX(Math.PI / 2), wire, -.62, -.34, .24);
-  add(new THREE.CylinderGeometry(.045, .038, .2, 14), wire, -.58, -.54, .06); g.userData.plug = V(-.58, -.64, .06);
+  g.userData.stub = add(new THREE.CylinderGeometry(.045, .038, .2, 14), wire, -.58, -.54, .06); g.userData.plug = V(-.58, -.64, .06);
   return g;
 }
 
