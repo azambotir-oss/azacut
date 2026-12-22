@@ -85,7 +85,7 @@ function start() {
   function resize() {
     W = root.clientWidth; H = root.clientHeight; portrait = W / H < .85;
     camR.aspect = camH.aspect = W / H; camH.fov = hall.fov(portrait); camR.updateProjectionMatrix(); camH.updateProjectionMatrix();
-    sharpness(); room.layout(portrait); renderer.shadowMap.needsUpdate = true; hall.layout(portrait); if (open) rest = Math.min(rest, 0); showSound(); mini();
+    sharpness(); room.layout(portrait); renderer.shadowMap.needsUpdate = true; hall.layout(portrait); if (open) rest = Math.min(rest, 0); showSound(); mini(); if (mode === 'room' && !swap && hall.kind !== home()) change(home()); else if (mode === 'hall' && hall.kind === 'top' && home() !== 'top') dive('top');
   }
 
   // --- state
@@ -96,18 +96,28 @@ function start() {
   const posR = V(0, 4.5, 14), tgtR = V(0, 2.4, 0), posH = V(), tgtH = V(); let snapH = true;
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 
-  function dive(sec, work) {
-    const q = hall.sections.find(x => x.key === sec) || hall.sections[0]; panel(null); select(null);
-    const at = clamp(work ? hall.toItem(work) : hall.toSection(q), 0, hall.END);
-    if (mode === 'hall') { ST = at; if (still) S = at; return; }
+  // On a computer the monitor shows Top, on a phone the clips. The other one takes its place on the screen after a short blink.
+  let clipsKind = location.hash === '#fly' ? 'corridor' : 'strip', swap = null;
+  const home = () => portrait || W < 761 || H < 481 ? clipsKind : 'top';
+  function change(k, then) { if (hall.kind === k && !swap) return then?.(); if (swap?.k === k) { swap.then = then || swap.then; return; } if (still) { setHall(k); return then?.(); } swap = { k, then, t: 0 }; }
+  function blink(dt) {
+    const u = room.screenM.uniforms.dim; if (!swap) { u.value = 1; return; }
+    const was = swap.t; swap.t += dt; if (was < .18 && swap.t >= .18) { const { k, then } = swap; setHall(k); then?.(); }
+    u.value = Math.min(1, Math.abs(1 - swap.t / .18)); if (swap.t >= .36) { swap = null; u.value = 1; }
+  }
+  function dive(sec, id) {
+    const k = sec === 'hot' ? 'top' : clipsKind; panel(null); select(null);
+    if (hall.kind !== k) { if (mode === 'room') return change(k, () => dive(sec, id)); setHall(k); S = ST = -1; }
+    const work = id && hall.items.find(x => x.id === id), at = clamp(work ? hall.toItem(work) : hall.toSection(hall.sections.find(x => x.key === sec) || hall.sections[0]), 0, hall.END);
+    if (mode === 'hall') { ST = at; if (still || S < 0) { S = at; SV = 0; snapH = true; } mark(); return; }
     S = ST = at; SV = 0; snapH = true; mode = 'move'; dir = 1; B.classList.add('busy'); $('hall').hidden = false; if (still) p = .999; mark();
   }
   function leave() { if (mode !== 'hall') return; panel(null); select(null); mode = 'move'; dir = -1; showSound(); B.classList.add('busy'); if (still) p = .001; mark(); }
   function go(n) {
     if (mode === 'move') return;
     if (n === 'room') { mode === 'hall' ? leave() : panel(null); }
-    else if (n === 'hot' || n === 'award' || n === 'about' || n === 'contact') { select(null); panel(n); }
-    else if (n === 'screen') dive('top');
+    else if (n === 'award' || n === 'about' || n === 'contact') { select(null); panel(n); }
+    else if (n === 'screen') dive(home() === 'top' ? 'hot' : 'top');
     else if (n === 'clips') dive('top');
     else if (n === 'keys') room.tap();
     else if (n === 'list') { panel('list'); }
@@ -198,13 +208,15 @@ function start() {
   folks.addEventListener('dragstart', e => e.preventDefault());
 
   function setHall(k) {
-    const sec = hall && mode === 'hall' ? secNow() : null; select(null); hall = halls[k] ||= (k === 'strip' ? buildStrip : buildCorridor)();
-    B.classList.toggle('strip', k === 'strip'); icon($('style'), k === 'strip' ? 'fly' : 'row', k === 'strip' ? 'Fly-through view' : 'Simple view'); $('now').hidden = k !== 'strip'; nowAt = null; miniAt = -1; look = lookT = 0; snapH = true; lastSec = '';
+    const sec = hall && mode === 'hall' ? secNow() : null; select(null); hall = halls[k] ||= { strip: buildStrip, corridor: buildCorridor, top: buildTop }[k]();
+    B.classList.toggle('strip', k === 'strip'); B.classList.toggle('board', k === 'top'); if (k !== 'top') { clipsKind = k; icon($('style'), k === 'strip' ? 'fly' : 'row', k === 'strip' ? 'Fly-through view' : 'Simple view'); } $('now').hidden = k !== 'strip'; nowAt = null; hovered = null; hall.items.forEach(i => { i.hover = false; }); miniAt = -1; look = lookT = 0; snapH = true; lastSec = '';
     $('tip').textContent = k === 'strip' ? 'Swipe left and right, or tap a cover.' : 'Swipe or scroll to move along the timeline. Tap a frame to open it.';
-    SV = 0; if (sec) S = ST = clamp(hall.toSection(hall.sections.find(q => q.key === sec) || hall.sections[hall.sections.length - 1]), 0, hall.END);
+    SV = 0; if (k === 'top') S = ST = 0; else if (sec) S = ST = clamp(hall.toSection(hall.sections.find(q => q.key === sec) || hall.sections[hall.sections.length - 1]), 0, hall.END);
     if (k === 'strip') { if (!groups) { allGroups = findGroups(); groups = allGroups[by]; showFolks(); } } if (room) resize(); showSound();
   }
   $('style').addEventListener('click', () => { if (mode === 'hall') { panel(null); setHall(hall.kind === 'strip' ? 'corridor' : 'strip'); } });
+  // A clip on the board, or in the Top list, opens at its place on the timeline, where its preview plays
+  const openTop = it => { dive('top', it.id); };
 
   // --- dots over things in the room
   let dots = {};
@@ -235,29 +247,27 @@ function start() {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) drag.moved = true; if (!drag.moved) return;
       if (mode === 'room') { yawT = clamp(yawT - dx / W * 2.2, -.75, .75); pitchT = clamp(pitchT + dy / H * 1.2, -.12, .5); }
       else if (mode === 'hall' && hall.kind === 'strip') { untip(); ST = clamp(ST - dx * hall.unitsPerPx, 0, hall.END); const ms = Math.max(4, e.timeStamp - (drag.at || e.timeStamp - 16)); drag.at = e.timeStamp; flick += (-dx * hall.unitsPerPx / ms * 1000 - flick) * Math.min(1, ms / 40); }
-      else if (mode === 'hall') { if (sel) select(null); if (Math.abs(e.clientX - drag.x0) > 1.3 * Math.abs(e.clientY - drag.y0) && e.pointerType === 'mouse') lookT = clamp(lookT + dx / W * 1.6, -.7, .7); else { untip(); ST = clamp(ST + (dy - (e.pointerType === 'mouse' ? 0 : dx)) * (portrait ? .075 : .06), 0, hall.END); } }
+      else if (mode === 'hall' && hall.kind !== 'top') { if (sel) select(null); if (Math.abs(e.clientX - drag.x0) > 1.3 * Math.abs(e.clientY - drag.y0) && e.pointerType === 'mouse') lookT = clamp(lookT + dx / W * 1.6, -.7, .7); else { untip(); ST = clamp(ST + (dy - (e.pointerType === 'mouse' ? 0 : dx)) * (portrait ? .075 : .06), 0, hall.END); } }
       return;
     }
     hoverAt = e;
   });
   // What is under the mouse is looked up at most once per frame.
   function hover() { const h = hit(hoverAt); hoverAt = null; if (h === hovered) return; hovered = h; cv.classList.toggle('hit', !!h); if (mode === 'room') for (const n in dots) dots[n].classList.toggle('hot', n === h); else hall.items.forEach(i => { i.hover = i === h; }); }
-  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; let to = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)); const dx = e.clientX - drag.x0; if (portrait && to === drag.from && Math.abs(dx) > 36) to = hall.items[clamp(hall.items.indexOf(to) - Math.sign(dx), 0, hall.items.length - 1)]; ST = to.s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') { if (hall.kind !== 'strip') select(h && h !== sel ? h : null); else if (h) { if (open && h === nowAt && Math.abs(ST - h.s) < .1) toggle(h); slide(h); } } } } if (!pts.size) drag = null; };
+  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; let to = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)); const dx = e.clientX - drag.x0; if (portrait && to === drag.from && Math.abs(dx) > 36) to = hall.items[clamp(hall.items.indexOf(to) - Math.sign(dx), 0, hall.items.length - 1)]; ST = to.s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') { if (hall.kind === 'top') { if (h) openTop(h); } else if (hall.kind !== 'strip') select(h && h !== sel ? h : null); else if (h) { if (open && h === nowAt && Math.abs(ST - h.s) < .1) toggle(h); slide(h); } } } } if (!pts.size) drag = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY * (e.deltaMode ? 30 : 1); if (mode === 'room') { zoom = clamp(zoom + d * .0006, .5, 1.15); if (zoom <= .51) dive('top'); } else if (mode === 'hall') { if (sel) select(null); untip(); ST = clamp(ST + (d + e.deltaX) * (hall.kind === 'strip' ? .018 : .03), 0, hall.END); settle = .35; } }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY * (e.deltaMode ? 30 : 1); if (mode === 'room') { zoom = clamp(zoom + d * .0006, .5, 1.15); if (zoom <= .51) go('screen'); } else if (mode === 'hall' && hall.kind !== 'top') { if (sel) select(null); untip(); ST = clamp(ST + (d + e.deltaX) * (hall.kind === 'strip' ? .018 : .03), 0, hall.END); settle = .35; } }, { passive: false });
   addEventListener('keydown', e => {
     if (e.target.matches('input')) { if (e.key === 'Escape') panel(null); return; }
     if (e.key === 'Escape') { openPanel ? panel(null) : sel ? select(null) : leave(); return; }
     if (openPanel) return;
     if (mode === 'room' && e.key.length === 1 && !e.repeat) room.tap();
     const f = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
-    if (f && mode === 'hall') { e.preventDefault(); hall.kind === 'strip' ? shift(f) : sel ? step(f) : (ST = clamp(ST + f * 7, 0, hall.END)); }
+    if (f && mode === 'hall') { e.preventDefault(); hall.kind === 'top' ? f > 0 && dive('top') : hall.kind === 'strip' ? shift(f) : sel ? step(f) : (ST = clamp(ST + f * 7, 0, hall.END)); }
     if (f && mode === 'room' && /Left|Right/.test(e.key)) yawT = clamp(yawT + f * .15, -.75, .75);
-    if (e.key === 'Enter' && document.activeElement === cv) { if (mode === 'room') go('screen'); else if (mode === 'hall' && hall.kind !== 'strip' && !sel) select(hall.items.reduce((a, b) => Math.abs(b.s - S - 10) < Math.abs(a.s - S - 10) ? b : a)); }
+    if (e.key === 'Enter' && document.activeElement === cv) { if (mode === 'room') go('screen'); else if (mode === 'hall' && hall.kind === 'corridor' && !sel) select(hall.items.reduce((a, b) => Math.abs(b.s - S - 10) < Math.abs(a.s - S - 10) ? b : a)); }
   });
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
-  // A clip in the Top list opens at its place on the timeline, where its preview plays
-  $('p-hot').addEventListener('click', e => { const a = e.target.closest('[data-work]'), it = a && hall.items.find(x => x.id === a.dataset.work); if (!it || mode === 'move') return; e.preventDefault(); dive(null, it); });
   $('home').addEventListener('click', () => go('room')); $('enter').addEventListener('click', () => go('screen')); $('back').addEventListener('click', leave); $('all').addEventListener('click', () => panel('list'));
   $('prev').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1)); $('cx').addEventListener('click', () => select(null));
   $('range').addEventListener('input', e => { untip(); ST = e.target.value / 1000 * hall.END; settle = .6; });
@@ -302,7 +312,7 @@ function start() {
       #include <colorspace_fragment>
     }` })); veil.renderOrder = 10; veil.frustumCulled = false; veil.visible = false;
   function aim() {
-    const g = room.glass, t = Math.tan(camR.fov * Math.PI / 360), a = camR.aspect, wide = Math.max(1.1, portrait ? .6 * g.w / g.h : 0), dz = g.edge + g.w / (t * a * wide); // wide: the glass against the width of the page
+    const g = room.glass, t = Math.tan(camR.fov * Math.PI / 360), a = camR.aspect, wide = Math.max(1.1, portrait ? .6 * g.w / g.h : hall.fit ? hall.fit() * g.w / g.h : 0), dz = g.edge + g.w / (t * a * wide); // wide: the glass against the width of the page
     let y = 0; if (hall.mid) { hallCam(0); camH.updateMatrixWorld(); y = q1.set(...hall.mid()).project(camH).y; }
     camE.fov = camR.fov; camE.aspect = a; camE.updateProjectionMatrix(); camE.position.set(g.x, g.y - y * t * dz, g.z + dz); camE.updateMatrixWorld(); END.multiplyMatrices(camE.projectionMatrix, camE.matrixWorldInverse);
     room.screenM.uniforms.end.value = END; room.screenM.uniforms.rect.value = part;
@@ -323,7 +333,7 @@ function start() {
   }
   function hallCam(dt) {
     let pos, tg; const t = Math.tan(camH.fov * Math.PI / 360);
-    if (hall.kind === 'strip') [pos, tg] = hall.cam(S, sel, camH, V, still ? 0 : mxS, still ? 0 : myS);
+    if (hall.cam) [pos, tg] = hall.cam(S, sel, camH, V, still ? 0 : mxS, still ? 0 : myS);
     else if (sel) {
       const g = sel.g, k = sel.k * g.scale.x, w = CARD_W * k, h = CARD_H * k, n = V(0, 0, 1).applyQuaternion(g.quaternion), d = Math.max(w / 2 / (t * camH.aspect) * 1.12, h / 2 / t * (portrait ? 1.2 : 1.6)), c = V(0, (CARD_H * sel.k / 2 + .55), 0).multiplyScalar(g.scale.x).add(g.position);
       const down = portrait ? .12 : .16; tg = c.clone().add(V(0, -d * t * down, 0)); pos = tg.clone().addScaledVector(n, d); pos.y += .05;
@@ -331,7 +341,7 @@ function start() {
       const a = PATH(S), b = PATH(S + 14), hgt = portrait ? 3 : 2.7; pos = V(a.x, a.y + hgt, a.z); tg = V(b.x, b.y + (portrait ? 2.1 : 2.5), b.z);
       const o = look - (still ? 0 : mx * .12); if (o) tg.sub(pos).applyAxisAngle(V(0, 1, 0), o).add(pos); if (!still) pos.y -= my * .25;
     }
-    const k = snapH || still || hall.kind === 'strip' ? 1 : 1 - Math.exp(-dt * (sel ? 4.5 : 9)); posH.lerp(pos, k); tgtH.lerp(tg, k); snapH = false; camH.position.copy(posH); camH.lookAt(tgtH);
+    const k = snapH || still || hall.cam ? 1 : 1 - Math.exp(-dt * (sel ? 4.5 : 9)); posH.lerp(pos, k); tgtH.lerp(tg, k); snapH = false; camH.position.copy(posH); camH.lookAt(tgtH);
   }
 
   // --- loop
@@ -347,25 +357,25 @@ function start() {
     if (mode !== 'room') return; const key = [W, H, kind, hall.kind, hall.lift, S.toFixed(2), hall.items.reduce((n, i) => n + (i.tex ? 1 : 0), 0)].join(); if (key === picKey) return; picKey = key;
     hall.update(0, S, 0, true, 1); snapH = true; hallCam(0); aim(); crop();
     const px = Math.min(2048, W * ratio * 1.5); pic.setSize(Math.round(px), Math.round(px * part.w * H / (part.z * W))); page(pic);
-    if (!hall.warm && hall.items.some(i => i.tex)) { hall.warm = true; renderer.render(hall.scene, camH); veil.warm = true; } // everything the way in and the page need is made ready now; the room is drawn over it in the same frame
+    if (!hall.warm && hall.items.some(i => i.tex)) { hall.warm = true; renderer.render(hall.scene, camH); veil.warm = true; if (hall.kind === 'top') { const next = halls[clipsKind]; next.update(0, 0, 0, true, 1); renderer.compile(next.scene, camH); } } // everything the way in and the page need is made ready now; the room is drawn over it in the same frame
   }
   function frame(now) {
     requestAnimationFrame(frame); const raw = (now - prev) / 1000; prev = now; step1 += (clamp(raw, .001, .05) - step1) * (raw > .04 ? 1 : .25); const dt = step1; T += dt; pace(raw); // small timer jitter is smoothed out
     if (mode === 'move') {
       p = clamp(p + dir * dt / 2.1, 0, 1);
       if (dir > 0 && p >= 1) { mode = 'hall'; B.classList.remove('in-room', 'busy'); tip(); mark(); showSound(); }
-      if (dir < 0 && p <= 0) { mode = 'room'; B.classList.add('in-room'); B.classList.remove('busy'); $('hall').hidden = true; mark(); }
+      if (dir < 0 && p <= 0) { mode = 'room'; B.classList.add('in-room'); B.classList.remove('busy'); $('hall').hidden = true; mark(); change(home()); }
     }
     const f = 1 - Math.exp(-dt * (drag ? 24 : 7)), fm = 1 - Math.exp(-dt * 6); mxS += (mx - mxS) * fm; myS += (my - myS) * fm; if (hoverAt && !drag) hover(); yaw += (yawT + (still ? 0 : mx * .07) - yaw) * f; pitch += (pitchT + (still ? 0 : my * .03) - pitch) * f; look += (lookT - look) * f; if (!drag) lookT *= 1 - dt * .8;
     if (settle > 0 && !drag) { settle -= dt; if (settle <= 0 && hall.kind === 'strip') ST = hall.nearest(ST).s; }
     const v = ST - S; if (still) S = ST; else { const w = hall.kind === 'strip' ? drag ? 40 : 11 : 6, e = Math.exp(-w * dt), x = -v, q = (SV + w * x) * dt; S = ST + (x + q) * e; SV = (SV - w * q) * e; }
-    nextCard(renderer, S); ready();
+    nextCard(renderer, S); blink(dt); ready();
     if (mode !== 'room') { hallCam(dt); hall.update(T, S, v, still, dt); }
     if (mode !== 'hall') { roomCam(dt); room.update(T, dt, still); if (mode === 'room') placeDots(); }
     if (mode !== 'room' && hall.kind === 'strip') { showNow(); listen(dt); }
     if (mode === 'hall') { hud(); renderer.setRenderTarget(null); renderer.render(hall.scene, camH); }
     else { if (mode === 'move') { hud(); crop(camR); veilU.mixv.value = room.screenM.uniforms.mixv.value; page(rt); } renderer.render(room.scene, camR); }
   }
-  addEventListener('resize', resize); setHall(location.hash === '#fly' ? 'corridor' : 'strip'); setRoom(location.hash === '#retro' ? 'retro' : 'studio'); mark(); cv.classList.add('on'); requestAnimationFrame(frame);
+  addEventListener('resize', resize); if (location.hash === '#fly') { setHall('strip'); setHall('corridor'); } else setHall('strip'); setRoom(location.hash === '#retro' ? 'retro' : 'studio'); if (home() === 'top') setHall('top'); swap = null; mark(); cv.classList.add('on'); requestAnimationFrame(frame);
 }
 }

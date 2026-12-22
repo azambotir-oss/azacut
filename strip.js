@@ -78,3 +78,42 @@ function buildStrip() {
     }
   };
 }
+
+// "Top": the ten clips doing best right now, on one board. On a computer this is what the monitor in the room shows.
+// Same shape as the timelines, but it stands still: there is nowhere to move to.
+function buildTop() {
+  const root = document.documentElement, scene = new THREE.Scene(); scene.background = new THREE.Color('#0b0a0c');
+  const PW = 2800, PH = 1090, BW = 14, U = BW / PW, BH = PH * U, TW = 536, TH = 435, HEAD = 134, ROW = TH + 86;
+  const short = n => { const cut = (x, u) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10) + u; return n >= 1e6 ? cut(n / 1e6, 'M') : n >= 1e3 ? cut(n / 1e3, 'K') : String(n); };
+  const day = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const works = TOP.list.map(q => ({ ...q, c: CLIPS.find(c => c.id === q.id) })), most = works[0].day;
+  const tile = i => [i % 5 * (TW + 30), HEAD + Math.floor(i / 5) * ROW];
+  const draw = imgs => canvasTex(PW, PH, g => {
+    const text = (t, x, y, w, f, size, c) => { g.fillStyle = c; do g.font = `${f} ${size}px ${FONT}`; while (g.measureText(t).width > w && --size > 24); g.fillText(t, x, y, w); return g.measureText(t).width; };
+    const x = text('Top right now', 0, 74, 900, 800, 84, '#c4455f');
+    text(TOP.from ? `views a day, ${day(TOP.from)} to ${day(TOP.read)}` : `average views a day since release · YouTube, ${day(TOP.read)}`, x + 38, 72, 1400, 600, 34, '#b4aeb0');
+    g.fillStyle = '#6a1528'; g.beginPath(); g.roundRect(PW - 330, 8, 330, 84, 42); g.fill(); g.textAlign = 'center'; text('All clips  ›', PW - 165, 63, 280, 600, 38, '#ffffff'); g.textAlign = 'left';
+    works.forEach((q, i) => {
+      const [x, y] = tile(i), h = 301, img = imgs[i]; g.save(); g.beginPath(); g.roundRect(x, y, TW, h, 16); g.clip(); g.fillStyle = '#2a1218'; g.fillRect(x, y, TW, h); if (img) { const k = Math.max(TW / img.width, h / img.height); g.drawImage(img, x + (TW - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k); } g.restore();
+      g.fillStyle = '#e0b552'; g.beginPath(); g.roundRect(x + 14, y + 14, i > 8 ? 92 : 70, 76, 12); g.fill(); g.textAlign = 'center'; text(String(i + 1), x + 14 + (i > 8 ? 46 : 35), y + 72, 80, 800, 58, '#1a0c08'); g.textAlign = 'left';
+      g.fillStyle = '#2a2a2f'; g.beginPath(); g.roundRect(x, y + h + 18, TW, 10, 5); g.fill(); g.fillStyle = '#d2385a'; g.beginPath(); g.roundRect(x, y + h + 18, Math.max(12, TW * q.day / most), 10, 5); g.fill();
+      g.textAlign = 'right'; const w = text(short(q.day), x + TW, y + h + 88, 200, 800, 58, '#ffffff'); text('views a day', x + TW, y + h + 128, 200, 600, 29, '#b4aeb0'); g.textAlign = 'left';
+      text(q.c.t.replace(/ \((with|feat).*\)/, ''), x, y + h + 82, TW - Math.max(w, 170) - 20, 800, 42, '#f0ebec'); text(q.c.a, x, y + h + 126, TW - 190, 600, 31, '#df8294');
+    });
+  });
+  const basic = (c, more = {}) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, ...more });
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(34, 20), basic('#8a2238', { map: glowTex(), transparent: true, opacity: .38, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.z = -3; scene.add(halo);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), basic('#ffffff', { map: draw([]), transparent: true })); scene.add(board);
+  // Every clip and the "All clips" button light up under the mouse
+  const spot = (o, x, y, w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w * U, h * U), basic('#ffffff', { transparent: true, opacity: 0, depthWrite: false })); m.position.set((x + w / 2) * U - BW / 2, BH / 2 - (y + h / 2) * U, .02); const it = { s: 0, sec: 'hot', m, ...o }; m.userData.item = it; scene.add(m); return it; };
+  const items = works.map((q, i) => spot({ id: q.id, t: q.c.t }, tile(i)[0] - 12, tile(i)[1] - 12, TW + 24, TH + 24)); items.push(spot({ t: 'All clips', all: true }, PW - 330, 8, 330, 84));
+  Promise.all(works.map(q => loadImg(`thumbs/${q.id}.jpg`).catch(() => null))).then(imgs => { board.material.map.dispose(); board.material.map = draw(imgs); items[0].tex = true; });
+  const size = () => { const w = root.clientWidth, h = root.clientHeight; return Math.min((w - 2 * Math.max(16, w * .03)) / BW, (h - 176) / BH); }; // pixels in one unit, between the menu and the buttons
+  return {
+    scene, items, sections: [{ key: 'hot', name: 'Top', sub: '', s: 0 }], END: 1, pick: items.map(i => i.m), kind: 'top', lead: .5, leadItem: 0, miniOff: 0, lift: 0, unitsPerPx: 0,
+    toSection: () => 0, toItem: () => 0, nearest: () => items[0], fov: () => 40, layout() {}, mid: () => [0, 0, 0],
+    fit: () => (BH * size() * 1.09 + 40) / root.clientWidth, // how much of the page's width the glass must be high to hold the whole board
+    cam(S, sel, cam, V, mx, my) { const d = root.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360) * size()); return [V(mx * .35, -my * .2, d), V(0, 0, 0)]; },
+    update(t, S, speed, still, dt) { for (const it of items) { const o = it.m.material; o.opacity += ((it.hover ? .1 : 0) - o.opacity) * (1 - Math.exp(-dt * 14)); } }
+  };
+}

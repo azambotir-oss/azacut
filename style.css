@@ -112,6 +112,7 @@ body.flat{overflow:auto}body.flat #gl,body.flat #dots,body.flat #enter,body.flat
  #panel .close{position:sticky;float:right;top:0;right:0}
  #panel h2{font-size:32px}
 }
+body.board #where,body.board #scrub,body.board #style,body.board #tip{display:none}
 /* Top is for computers only */
 @media(max-width:760px),(max-aspect-ratio:1/1),(max-height:480px){#nav [data-go=hot]{display:none}}
 @media(max-aspect-ratio:17/20){body.strip:not(.in-room) #tip{display:none}} /* the big cover needs the room, and the next works look in from the sides */

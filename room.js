@@ -281,7 +281,7 @@ function buildRoom(renderer) {
 // What the monitors show: the works page itself, the same one the visitor lands on.
 // `end` is the camera at the end of the way in. Each point of the glass shows what will stand at its place on the page then,
 // so moving in only makes the picture bigger. `rect` is the part of the page that the texture holds.
-const hallUniforms = () => ({ hall: { value: null }, rect: { value: new THREE.Vector4(0, 0, 1, 1) }, end: { value: new THREE.Matrix4() }, mixv: { value: 0 }, on: { value: 0 }, time: { value: 0 } });
+const hallUniforms = () => ({ hall: { value: null }, rect: { value: new THREE.Vector4(0, 0, 1, 1) }, end: { value: new THREE.Matrix4() }, mixv: { value: 0 }, dim: { value: 1 }, on: { value: 0 }, time: { value: 0 } });
 const hallVertex = 'uniform mat4 end;varying vec2 u;varying vec3 n;varying vec3 v;varying vec4 at;void main(){u=uv;n=normalMatrix*normal;vec4 w=modelMatrix*vec4(position,1.),p=viewMatrix*w;at=end*w;v=-p.xyz;gl_Position=projectionMatrix*p;}';
-const hallGlsl = `uniform sampler2D hall;uniform vec4 rect;uniform float mixv,on,time;varying vec2 u;varying vec3 n;varying vec3 v;varying vec4 at;
-      vec3 page(vec4 a){ return texture2D(hall,clamp((a.xy/a.w*.5+.5-rect.xy)/rect.zw,0.,1.)).rgb; }`;
+const hallGlsl = `uniform sampler2D hall;uniform vec4 rect;uniform float mixv,dim,on,time;varying vec2 u;varying vec3 n;varying vec3 v;varying vec4 at;
+      vec3 page(vec4 a){ return texture2D(hall,clamp((a.xy/a.w*.5+.5-rect.xy)/rect.zw,0.,1.)).rgb*dim; }`;
