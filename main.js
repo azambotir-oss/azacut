@@ -3,6 +3,12 @@ const $ = id => document.getElementById(id), B = document.body, cv = $('gl');
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// The page is one fixed screen, so a stray pinch or double tap must not enlarge it.
+// An iPhone also reports a smaller innerWidth and innerHeight while enlarged: always measure the page itself.
+const root = document.documentElement, view = document.querySelector('meta[name=viewport]');
+if (view) view.content = 'width=device-width, initial-scale=1, maximum-scale=1';
+for (const e of ['gesturestart', 'gesturechange']) document.addEventListener(e, x => x.preventDefault(), { passive: false });
+
 // Lists in the panels work even without 3D
 const works = [...CLIPS.map(c => ({ t: c.t, d: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id })), { t: 'Daydi shamol', d: 'My first film · Editor and colorist', id: 'CiZ2JErUS4Q' }, ...CONCERTS, ...DIRECTED.map(c => ({ ...c, d: `Directed · ${c.d}` }))];
 $('list').innerHTML = works.map((w, i) => `<a href="https://youtu.be/${w.id}" target="_blank" rel="noopener"><img src="thumbs/${w.id}.jpg" alt="" loading="lazy" width="96" height="54"><span><b>${i < CLIPS.length ? `<i>${i + 1}</i> ` : ''}${esc(w.t)}</b><small>${esc(w.d)}</small></span></a>`).join('');
@@ -34,11 +40,11 @@ function start() {
   const camR = new THREE.PerspectiveCamera(35, 1, .1, 120), camH = new THREE.PerspectiveCamera(58, 1, .1, 160);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }), pic = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }); // rt: the page during the way in; pic: the page on the monitor
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = p => p * p * (3 - 2 * p);
-  let W = 1, H = 1, portrait = false, ratio = Math.min(devicePixelRatio || 1, 2, Math.max(.8, Math.sqrt(6.5e6 / (innerWidth * innerHeight))));
+  let W = 1, H = 1, portrait = false, ratio = Math.min(devicePixelRatio || 1, 2, Math.max(.8, Math.sqrt(6.5e6 / (root.clientWidth * root.clientHeight))));
 
   function sharpness() { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); const s = renderer.getDrawingBufferSize(new THREE.Vector2()); rt.setSize(s.x, s.y); }
   function resize() {
-    W = innerWidth; H = innerHeight; portrait = W / H < .85;
+    W = root.clientWidth; H = root.clientHeight; portrait = W / H < .85;
     camR.aspect = camH.aspect = W / H; camH.fov = hall.fov(portrait); camR.updateProjectionMatrix(); camH.updateProjectionMatrix();
     sharpness(); room.layout(portrait); renderer.shadowMap.needsUpdate = true; hall.layout(portrait); if (open) rest = Math.min(rest, 0); showSound(); mini();
   }

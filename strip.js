@@ -2,6 +2,7 @@
 // Has the same shape as the corridor (items, sections, update, cam), so main.js can swap one for the other.
 const COVER = { w: 4.78, h: 2.685, y: .3575 }; // the picture on a card, measured from the middle of the card
 function buildStrip() {
+  const root = document.documentElement;
   const scene = new THREE.Scene(), BG = '#0b0a0c'; scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(BG, 16, 38);
   const items = [], sections = [], D = 4.3; let s = 0;
   const section = (key, name, sub) => { sections.push({ key, name, sub, s }); };
@@ -43,7 +44,7 @@ function buildStrip() {
 
   // A phone shows one big cover, wide enough for YouTube's player (356 by 200 at least), with the next ones looking in from the sides.
   const packX = v => 5.85 * v, packK = v => 1.1 + .18 * Math.exp(-2.2 * v * v), BIG = COVER.w * 1.28;
-  const coverPx = () => Math.min(Math.max(innerWidth * .886, Math.min(356, innerWidth - 8)), Math.max(130, innerHeight - (innerHeight <= 668 ? 438 : 462)) * 16 / 9);
+  const coverPx = () => Math.min(Math.max(root.clientWidth * .886, Math.min(356, root.clientWidth - 8)), Math.max(130, root.clientHeight - (root.clientHeight <= 668 ? 438 : 462)) * 16 / 9);
   // At either end of the row the camera stops and only the playhead moves on, so five works stay in view.
   const ease = v => v < -.5 ? 0 : v < .5 ? (v + .5) ** 2 / 2 : Math.min(v, 2), gapL = S => ease(2 - S / D), gapR = S => ease(S / D - (items.length - 3));
   const soft = v => Math.tanh(v * 1.7);
@@ -55,11 +56,11 @@ function buildStrip() {
     unitsPerPx: 0, portrait: false, lift: 0, // lift: how many pixels higher the works stand on a phone, so the player fits
     layout(portrait) { this.portrait = portrait; for (const it of items) it.m.geometry = it.r.geometry = portrait ? bare : geo; }, mid() { return [this.x || 0, this.portrait ? 2.52 : 2.5, .6]; }, // the middle of the row as the camera sees it
     cam(S, sel, cam, V, mx, my) {
-      const t = Math.tan(cam.fov * Math.PI / 360), px = coverPx(), d = this.portrait ? .8 + BIG * innerWidth / px / (2 * t * cam.aspect) : Math.max(12.6 / (t * cam.aspect), 15);
+      const t = Math.tan(cam.fov * Math.PI / 360), px = coverPx(), d = this.portrait ? .8 + BIG * root.clientWidth / px / (2 * t * cam.aspect) : Math.max(12.6 / (t * cam.aspect), 15);
       // A wide screen always fits five works, centred in the space between the menu and the controls.
-      const upp = 2 * t * d / innerHeight, y = this.portrait ? 2.52 - (innerHeight / 2 - (innerHeight - (innerHeight <= 668 ? 202 : 238)) / 2 + this.lift) * upp : innerHeight <= 480 ? 1.9 : 2.4 - 134 * t * d / innerHeight; scene.fog.near = d + 2; scene.fog.far = d + 24;
+      const upp = 2 * t * d / root.clientHeight, y = this.portrait ? 2.52 - (root.clientHeight / 2 - (root.clientHeight - (root.clientHeight <= 668 ? 202 : 238)) / 2 + this.lift) * upp : root.clientHeight <= 480 ? 1.9 : 2.4 - 134 * t * d / root.clientHeight; scene.fog.near = d + 2; scene.fog.far = d + 24;
       const x = this.portrait ? S : S + (gapL(S) - gapR(S)) * (D + .02); this.x = x;
-      this.unitsPerPx = this.portrait ? D * BIG / packX(1) / px : 2 * t * cam.aspect * (d - 1) / innerWidth;
+      this.unitsPerPx = this.portrait ? D * BIG / packX(1) / px : 2 * t * cam.aspect * (d - 1) / root.clientWidth;
       return [V(x + mx * .5, y + (this.portrait ? .5 : 1.7) - my * .3, d), V(x, y, 0)];
     },
     update(t, S, speed, still, dt) {

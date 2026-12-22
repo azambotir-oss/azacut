@@ -1,5 +1,6 @@
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#0b0b0c;--panel:#141416;--ink:#e6e1e2;--soft:#b4aeb0;--line:#34343a;--acc:#6a1528;--bur:#c4455f}
 *{box-sizing:border-box;min-width:0}
+html{touch-action:pan-x pan-y}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
 [hidden]{display:none!important}
 h1,h2,h3,.name,#sec,#ct{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
