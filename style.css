@@ -56,6 +56,7 @@ body.strip:not(.in-room):not(.nosound) #snd{display:grid}#snd:hover{border-color
 #folks button{flex:none;height:44px;padding:0 13px;border-radius:999px;background:#2a2a2f;color:var(--soft);font-size:14px;white-space:nowrap}
 #folks button:not(.pic){border-radius:17px;clip-path:inset(5px 0 round 17px)}#folks i{font-style:normal;color:#df8294;margin-left:3px}#folks button:hover{color:#fff}
 #folks button.on:not(.pic),#folks .who{background:var(--acc);color:#fff}#folks button.on i{color:#fff}#folks .who{font-weight:600;position:sticky;left:0;z-index:1}#folks .who span{margin-right:7px;font-size:18px;line-height:1}
+#folks .by{flex:none;display:flex;margin-right:4px;border-radius:17px;background:#1b1b1f;clip-path:inset(5px 0 round 17px)}#folks .by button{background:none;padding:0 11px}#folks .by button[aria-pressed=true]{background:#e6e1e2;color:#17171a;font-weight:600}
 #folks .pic{height:45px;padding:0;border-radius:8px;overflow:hidden;opacity:.72;border:2px solid transparent;background:#1d1d20}#folks .pic img{display:block;width:73px;height:41px;object-fit:cover}#folks .pic:hover{opacity:1}#folks .pic.on{opacity:1;border-color:var(--bur)}
 #where{display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;text-shadow:0 1px 8px #000}
 #sec{font-size:22px;white-space:nowrap}#pos{color:var(--soft);font-size:14px}

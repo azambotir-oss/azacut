@@ -120,26 +120,31 @@ function start() {
     const seen = !openPanel && !moving && chorus.item === nowAt && (chorus.on || chorus.needs); yt.classList.toggle('show', seen); yt.classList.toggle('tap', seen && chorus.needs); if (seen) untip(); if (rest >= .4) place(nowAt);
   }
   $('nl').addEventListener('click', () => shift(-1)); $('nr').addEventListener('click', () => shift(1));
-  // --- artists: a small row under the works. A tap brings up that artist's works and moves the timeline to the first of them.
-  const folks = document.createElement('div'); folks.id = 'folks'; folks.setAttribute('role', 'group'); folks.setAttribute('aria-label', 'Find an artist'); $('now').after(folks);
-  let groups = null, group = null;
+  // --- a small row under the works: by artist, by year or by billions of views. A tap brings up the works of a group and moves the timeline to the first of them.
+  const folks = document.createElement('div'); folks.id = 'folks'; folks.setAttribute('role', 'group'); folks.setAttribute('aria-label', 'Find a work'); $('now').after(folks);
+  let allGroups = null, groups = null, group = null, by = 'Artists';
   function findGroups() {
     const word = t => ` ${norm(t).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `, names = [...new Set(CLIPS.map(c => c.a.split(' ft. ')[0]))];
     // Duets count for both artists, so the title and the line under it are searched as well.
-    return names.map(name => ({ name, list: hall.items.filter(it => word(it.t + ' ' + it.a).includes(word(name))) })).sort((a, b) => b.list.length - a.list.length);
+    const artists = names.map(name => ({ name, list: hall.items.filter(it => word(it.t + ' ' + it.a).includes(word(name))) })).sort((a, b) => b.list.length - a.list.length);
+    const clips = CLIPS.map(c => hall.items.find(it => it.id === c.id)), split = f => { const m = new Map(); CLIPS.forEach((c, i) => { const k = f(c); m.has(k) || m.set(k, []); m.get(k).push(clips[i]); }); return [...m].map(([name, list]) => ({ name, list })); };
+    // The clips stand in the order of their views. The views are added up, and the clip that passes a full billion closes its group.
+    let sum = 0; const views = v => parseFloat(v) * ({ K: 1e3, M: 1e6, B: 1e9 }[v.slice(-1)] || 1) || 0, th = n => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
+    return { Artists: artists, Years: split(c => c.y).sort((a, b) => b.name - a.name), Billions: split(c => { const n = Math.floor(sum / 1e9) + 1; sum += views(c.v); return `${th(n)} billion`; }) };
   }
   function showFolks() {
-    folks.classList.toggle('open', !!group); folks.innerHTML = group ? `<button class="who" aria-label="All artists"><span aria-hidden="true">‹</span>${esc(group.name)}</button>` + group.list.map((it, i) => `<button class="pic" data-i="${i}" aria-label="${esc(it.t)}" title="${esc(it.t)}"><img src="thumbs/${it.id}.jpg" alt="" width="80" height="45"></button>`).join('')
-      : groups.map((g, i) => `<button data-g="${i}">${esc(g.name)} <i>${g.list.length}</i></button>`).join('');
+    folks.classList.toggle('open', !!group); folks.innerHTML = group ? `<button class="who" aria-label="Back to ${by}"><span aria-hidden="true">‹</span>${esc(group.name)}</button>` + group.list.map((it, i) => `<button class="pic" data-i="${i}" aria-label="${esc(it.t)}" title="${esc(it.t)}"><img src="thumbs/${it.id}.jpg" alt="" width="80" height="45"></button>`).join('')
+      : `<span class="by" role="group" aria-label="Group by">${Object.keys(allGroups).map(k => `<button data-by="${k}" aria-pressed="${k === by}">${k}</button>`).join('')}</span>` + groups.map((g, i) => `<button data-g="${i}">${esc(g.name)} <i>${g.list.length}</i></button>`).join('');
     markFolks();
   }
-  function markFolks() { if (!groups || !nowAt) return; [...folks.children].forEach(b => { const on = group ? group.list[b.dataset.i] === nowAt : groups[b.dataset.g].list.includes(nowAt); b.classList.toggle('on', on); if (on && group) { const w = folks.firstChild.offsetWidth + 24, x = b.offsetLeft - folks.scrollLeft; if (x < w || x > folks.clientWidth - 110) folks.scrollTo({ left: b.offsetLeft - w, behavior: still ? 'auto' : 'smooth' }); } }); }
+  function markFolks() { if (!groups || !nowAt) return; [...folks.children].forEach(b => { if (b.className === 'by') return; const on = group ? group.list[b.dataset.i] === nowAt : groups[b.dataset.g].list.includes(nowAt); b.classList.toggle('on', on); if (on && group) { const w = folks.firstChild.offsetWidth + 24, x = b.offsetLeft - folks.scrollLeft; if (x < w || x > folks.clientWidth - 110) folks.scrollTo({ left: b.offsetLeft - w, behavior: still ? 'auto' : 'smooth' }); } }); }
   let folksAt = 0, pull = null;
   folks.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || pull?.moved) return;
-    if (b.dataset.g) { folksAt = folks.scrollLeft; group = groups[b.dataset.g]; showFolks(); folks.scrollLeft = 0; slide(group.list[0]); folks.firstChild.focus({ preventScroll: true }); }
+    if (b.dataset.by) { by = b.dataset.by; groups = allGroups[by]; showFolks(); folks.scrollLeft = 0; folks.querySelector(`[data-by=${by}]`).focus({ preventScroll: true }); }
+    else if (b.dataset.g) { folksAt = folks.scrollLeft; group = groups[b.dataset.g]; showFolks(); folks.scrollLeft = 0; slide(group.list[0]); folks.firstChild.focus({ preventScroll: true }); }
     else if (b.dataset.i) slide(group.list[b.dataset.i]);
-    else { const i = groups.indexOf(group); group = null; showFolks(); folks.scrollLeft = folksAt; folks.children[i].focus({ preventScroll: true }); }
+    else { const i = groups.indexOf(group); group = null; showFolks(); folks.scrollLeft = folksAt; folks.querySelector(`[data-g="${i}"]`).focus({ preventScroll: true }); }
   });
   // With a mouse the row moves by wheel or by dragging it
   folks.addEventListener('wheel', e => { e.preventDefault(); folks.scrollLeft += (e.deltaY + e.deltaX) * (e.deltaMode ? 30 : 1); }, { passive: false });
@@ -152,7 +157,7 @@ function start() {
     B.classList.toggle('strip', k === 'strip'); $('style').textContent = k === 'strip' ? 'Fly-through view' : 'Simple view'; $('now').hidden = k !== 'strip'; nowAt = null; miniAt = -1; look = lookT = 0; snapH = true; lastSec = '';
     $('tip').textContent = k === 'strip' ? 'Swipe left and right, or tap a cover.' : 'Swipe or scroll to move along the timeline. Tap a frame to open it.';
     SV = 0; if (sec) S = ST = clamp(hall.toSection(hall.sections.find(q => q.key === sec) || hall.sections[hall.sections.length - 1]), 0, hall.END);
-    if (k === 'strip') { if (!groups) { groups = findGroups(); showFolks(); } } if (room) resize(); showSound();
+    if (k === 'strip') { if (!groups) { allGroups = findGroups(); groups = allGroups[by]; showFolks(); } } if (room) resize(); showSound();
   }
   $('style').addEventListener('click', () => { if (mode === 'hall') { panel(null); setHall(hall.kind === 'strip' ? 'corridor' : 'strip'); } });
 
