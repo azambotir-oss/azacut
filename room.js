@@ -177,7 +177,7 @@ function buildRoom(renderer) {
     cone(.66, -.45); cone(.3, .85); add(new THREE.CircleGeometry(.04, 12), new THREE.MeshBasicMaterial({ color: '#ff3358' }), .65, -1.3, .91, s, false);
   }
 
-  spot('music', speakers[1], 'Music', 0, .3, 1); speakers[0].traverse(o => { o.userData.act = 'music'; }); pickable.push(speakers[0]);
+  pickable.push(...speakers); // nothing to open, but a tap must not go through to what stands behind
 
   // Award: the Oltin Humo statue (built in studio.js)
   const tro = new THREE.Group(); tro.position.set(-4.15, 3.1, -.75); tro.rotation.y = .2; scene.add(tro);
@@ -275,7 +275,6 @@ function buildRoom(renderer) {
       screenM.uniforms.on.value = on; screenM.uniforms.time.value = t;
       screenGlow.material.opacity = on * .32; scrL.intensity = on * (17 + Math.sin(t * 9) * .8);
       if (target) ui.update(t, dt);
-      const beat = 1 + sound.level() * .06; speakers.forEach(s => s.scale.set(1, 1, beat));
       if (typing > 0) { typing -= dt; const fall = Math.pow(.8, dt * 60); keyList.forEach(k => { k.d = typing > .3 && Math.random() < 2.1 * dt ? 1 : k.d * fall; }); setKeys(); }
       if (!still) { const q = dt * 60; for (let i = 0; i < N; i++) { dp[i * 3] += Math.sin(t * .3 + i) * .0016 * q; dp[i * 3 + 1] += (.0022 + Math.sin(i) * .0012) * q; if (dp[i * 3 + 1] > 9) dp[i * 3 + 1] = 0; } dg.attributes.position.needsUpdate = true; }
     }

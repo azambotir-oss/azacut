@@ -107,7 +107,7 @@ function buildStudio(renderer) {
     if (sx < 0) add(block(.235, .235, .02, .01, .004), std('#8d7238', .35, .8), -.7, -1.05, 1.155, s, false), add(new THREE.PlaneGeometry(.225, .225), std('#ffffff', .4, .25, { map: badge, emissive: '#ffffff', emissiveMap: badge, emissiveIntensity: .22 }), -.7, -1.05, 1.167, s, false);
     return s;
   });
-  spot('music', speakers[1], 'Music', V(0, .3, 1.15)); speakers[0].traverse(o => { o.userData.act = 'music'; }); pickable.push(speakers[0]);
+  pickable.push(...speakers); // nothing to open, but a tap must not go through to what stands behind
 
   // Keyboard with coloured light under the keys
   const kb = new THREE.Group(); kb.position.set(0, .13, 2.35); kb.rotation.x = .07; scene.add(kb);
@@ -189,7 +189,6 @@ function buildStudio(renderer) {
       const was = day; day += Math.min(1, dt * 2.2) * (dayT - day); if (Math.abs(day - dayT) < .002) day = dayT;
       if (day !== was || t < 1) { blindM.color.copy(nightC).lerp(dayC, day); sun.intensity = 300 * day; halo.material.opacity = .16 * day; led.material.opacity = .55 * (1 - day); fill.intensity = 26 + 44 * day; hemi.intensity = .22 + .33 * day; scene.environment && kl && (bur[0].intensity = bur[1].intensity = 26 * (1 - day)); }
       scrL.intensity = on * (9 + 6 * (1 - day));
-      const beat = 1 + sound.level() * .035; speakers.forEach(s => s.scale.set(1, 1, beat));
       if (!still) rgbT.offset.x = -t * .04;
       if (typing > 0) { typing -= dt; const fall = Math.pow(.8, dt * 60); kl.forEach(k => { k.d = typing > .3 && Math.random() < 1.8 * dt ? 1 : k.d * fall; }); setKeys(); }
       if (!still) { const q = dt * 60; for (let i = 0; i < N; i++) { dp[i * 3] += Math.sin(t * .3 + i) * .0016 * q; dp[i * 3 + 1] += (.0018 + Math.sin(i) * .001) * q; if (dp[i * 3 + 1] > 9) dp[i * 3 + 1] = 0; } dg.attributes.position.needsUpdate = true; }

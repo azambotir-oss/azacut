@@ -116,12 +116,10 @@ function buildCorridor() {
       this.laneK = k;
     },
     update(t, S, speed, still, dt) {
-      const loud = sound.level();
       const ph = S + 10, base = Math.floor((S - 8) / .55);
       for (let i = 0; i < NB; i++) {
         const n = base + i, q = n * .55, p = PATH(q), w = YAW(q), d = Math.abs(q - ph), near = Math.exp(-d * d / 26);
         let h = .1 + .75 * hash(n) * (.35 + .65 * Math.abs(Math.sin(n * .13))); if (!still) h *= 1 + near * (.5 + .5 * Math.sin(t * 7 + n * 1.7)) * .8;
-        h *= 1 + loud * (.3 + 1.1 * near);
         Q.setFromAxisAngle(UP, w); C.copy(cold).lerp(hot, near);
         for (const d2 of [0, 1]) { const x = (d2 ? 3.75 : -3.75) * laneK; P.set(p.x + Math.cos(w) * x, p.y + h / 2, p.z - Math.sin(w) * x); Z.set(1, h, 1); M.compose(P, Q, Z); bars.setMatrixAt(i * 2 + d2, M); bars.setColorAt(i * 2 + d2, C); }
       }

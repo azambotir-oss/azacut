@@ -59,8 +59,8 @@ function buildStrip() {
       return [V(x + mx * .5, y + (this.portrait ? 5 : 1.7) - my * .3, d), V(x, y, 0)];
     },
     update(t, S, speed, still, dt) {
-      const loud = sound.level(), base = Math.floor(S / .3) - NB / 2;
-      for (let i = 0; i < NB; i++) { const n = base + i, x = n * .3, d = x - S, near = Math.exp(-d * d / 6); let h = .08 + .42 * hash(n) * (.35 + .65 * Math.abs(Math.sin(n * .13))); if (!still) h *= 1 + near * (.4 + .4 * Math.sin(t * 7 + n * 1.7)); h *= 1 + loud * (.4 + near); M.makeScale(1, h, 1); M.setPosition(x, h / 2 + .02, 3.95); bars.setMatrixAt(i, M); bars.setColorAt(i, C.copy(cold).lerp(hot, near)); }
+      const base = Math.floor(S / .3) - NB / 2;
+      for (let i = 0; i < NB; i++) { const n = base + i, x = n * .3, d = x - S, near = Math.exp(-d * d / 6); let h = .08 + .42 * hash(n) * (.35 + .65 * Math.abs(Math.sin(n * .13))); if (!still) h *= 1 + near * (.4 + .4 * Math.sin(t * 7 + n * 1.7)); M.makeScale(1, h, 1); M.setPosition(x, h / 2 + .02, 3.95); bars.setMatrixAt(i, M); bars.setColorAt(i, C.copy(cold).lerp(hot, near)); }
       bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true; play.position.x = S; line.visible = gapL(S) + gapR(S) < .2;
       for (const it of items) {
         const d = it.s - S, a = Math.abs(d); it.g.visible = a < 30; if (a < 34) want(it); else if (a > 60) drop(it); if (!it.g.visible) continue;

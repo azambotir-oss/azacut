@@ -51,25 +51,20 @@ function start() {
   const posR = V(0, 4.5, 14), tgtR = V(0, 2.4, 0), posH = V(), tgtH = V(); let snapH = true;
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 
-  function music() { const on = sound.toggle(); $('snd').classList.toggle('on', on); $('snd').setAttribute('aria-pressed', on); }
-  $('snd').addEventListener('click', music);
-  document.addEventListener('click', e => { if (e.target.closest('button,a') && !e.target.closest('#snd')) sound.click(); });
-
   function dive(sec) {
     const q = hall.sections.find(x => x.key === sec) || hall.sections[0]; panel(null); select(null);
     const at = clamp(hall.toSection(q), 0, hall.END);
     if (mode === 'hall') { ST = at; if (still) S = at; return; }
-    S = ST = at; SV = 0; snapH = true; mode = 'move'; dir = 1; sound.whoosh(); B.classList.add('busy'); $('hall').hidden = false; if (still) p = .999; mark();
+    S = ST = at; SV = 0; snapH = true; mode = 'move'; dir = 1; B.classList.add('busy'); $('hall').hidden = false; if (still) p = .999; mark();
   }
-  function leave() { if (mode !== 'hall') return; panel(null); select(null); mode = 'move'; dir = -1; sound.whoosh(); B.classList.add('busy'); if (still) p = .001; mark(); }
+  function leave() { if (mode !== 'hall') return; panel(null); select(null); mode = 'move'; dir = -1; B.classList.add('busy'); if (still) p = .001; mark(); }
   function go(n) {
     if (mode === 'move') return;
     if (n === 'room') { mode === 'hall' ? leave() : panel(null); }
     else if (n === 'award' || n === 'about' || n === 'contact') { select(null); panel(n); }
     else if (n === 'screen') dive('top');
     else if (n === 'clips') dive('top');
-    else if (n === 'music') music();
-    else if (n === 'keys') { sound.key(); room.tap(); }
+    else if (n === 'keys') room.tap();
     else if (n === 'list') { panel('list'); }
     else if (n === 'light') { room.toggleLight(); renderer.shadowMap.needsUpdate = true; }
     else dive(n);
@@ -147,7 +142,7 @@ function start() {
     if (e.target.matches('input')) { if (e.key === 'Escape') panel(null); return; }
     if (e.key === 'Escape') { openPanel ? panel(null) : sel ? select(null) : leave(); return; }
     if (openPanel) return;
-    if (mode === 'room' && e.key.length === 1 && !e.repeat) { sound.key(); room.tap(); }
+    if (mode === 'room' && e.key.length === 1 && !e.repeat) room.tap();
     const f = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
     if (f && mode === 'hall') { e.preventDefault(); hall.kind === 'strip' ? shift(f) : sel ? step(f) : (ST = clamp(ST + f * 7, 0, hall.END)); }
     if (f && mode === 'room' && /Left|Right/.test(e.key)) yawT = clamp(yawT + f * .15, -.75, .75);
