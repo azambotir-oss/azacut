@@ -30,6 +30,11 @@ icon(document.querySelector('#p-award .btn'), 'youtube', 'Watch Daydi shamol on 
 { const aw = document.querySelector('#intro .aw'); aw.textContent = aw.textContent.replace('5 billion+', '5\u00a0billion+').replace('YouTube views', 'YouTube\u00a0views').replace(' ·', '\u00a0·'); }
 document.querySelectorAll('#p-contact .line').forEach(a => { const b = a.querySelector('b'), n = b.textContent; b.innerHTML = ICON[{ Telegram: 'telegram', Email: 'mail', Instagram: 'instagram' }[n]]; a.setAttribute('aria-label', `${n}: ${a.textContent.trim()}`); });
 
+// Works made together with someone: "with" in data.js lists [what they did, their name]. The other works show no such line.
+const credited = new Map([...CLIPS, ...CONCERTS, ...DIRECTED].filter(c => c.with).map(c => [c.id, ['Edit: Azam Botirov', ...c.with.map(([did, who]) => `${did}: ${who}`)].join(' · ')]));
+const credits = {}; for (const id of ['na', 'ca']) { const e = credits[id] = document.createElement('small'); e.className = 'credit'; $(id).after(e); }
+const showCredit = (id, it) => { credits[id].textContent = credited.get(it.id) || ''; };
+
 // Lists in the panels work even without 3D
 const works = [...CLIPS.map(c => ({ t: c.t, d: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id })), { t: 'Daydi shamol', d: 'My first film · Editor and colorist', id: 'CiZ2JErUS4Q' }, ...CONCERTS, ...DIRECTED.map(c => ({ ...c, d: `Directed · ${c.d}` }))];
 $('list').innerHTML = works.map((w, i) => `<a href="https://youtu.be/${w.id}" target="_blank" rel="noopener"><img src="thumbs/${w.id}.jpg" alt="" loading="lazy" width="96" height="54"><span><b>${i < CLIPS.length ? `<i>${i + 1}</i> ` : ''}${esc(w.t)}</b><small>${esc(w.d)}</small></span></a>`).join('');
@@ -107,7 +112,7 @@ function start() {
 
   function select(it) {
     if (sel) sel.sel = false; sel = it || null; B.classList.toggle('clip', !!sel); $('clip').hidden = !sel; if (!sel) return; untip();
-    sel.sel = true; ST = clamp(hall.toItem(it), 0, hall.END); $('ct').textContent = it.t; $('ca').textContent = it.a; $('cy').hidden = !it.id; if (it.id) $('cy').href = 'https://youtu.be/' + it.id;
+    sel.sel = true; ST = clamp(hall.toItem(it), 0, hall.END); $('ct').textContent = it.t; $('ca').textContent = it.a; showCredit('ca', it); $('cy').hidden = !it.id; if (it.id) $('cy').href = 'https://youtu.be/' + it.id;
   }
   const step = d => { const i = hall.items.indexOf(sel); select(hall.items[(i + d + hall.items.length) % hall.items.length]); };
 
@@ -115,7 +120,7 @@ function start() {
   const slide = it => { untip(); ST = it.s; settle = 0; };
   const shift = d => { const l = hall.items, i = l.indexOf(hall.nearest(ST)); slide(l[clamp(i + d, 0, l.length - 1)]); };
   let nowAt = null;
-  function showNow() { const it = hall.nearest(S); if (it === nowAt) return; nowAt = it; $('nt').textContent = it.t; $('na').textContent = it.a; $('na').classList.remove('ask'); showPlay(); $('nw').hidden = !it.id; if (it.id) $('nw').href = 'https://youtu.be/' + it.id; markFolks(); }
+  function showNow() { const it = hall.nearest(S); if (it === nowAt) return; nowAt = it; $('nt').textContent = it.t; $('na').textContent = it.a; showCredit('na', it); $('na').classList.remove('ask'); showPlay(); $('nw').hidden = !it.id; if (it.id) $('nw').href = 'https://youtu.be/' + it.id; markFolks(); }
   // --- previews: stopping on a clip plays a piece of its chorus right where its cover stands
   const yt = document.createElement('div'), snd = document.createElement('button'); yt.id = 'yt'; $('hall').before(yt); snd.id = 'snd'; $('write').before(snd);
   const pp = document.createElement('button'); pp.id = 'pp'; pp.className = 'ico'; pp.hidden = true; pp.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path class="go" d="M7 4.5v15l12.5-7.5z"/><path class="stop" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>'; $('nw').before(pp);
