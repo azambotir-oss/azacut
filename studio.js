@@ -284,7 +284,7 @@ function buildPhone() {
     c.font = '700 124px Inter, sans-serif'; c.fillText(now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0'), W / 2, 244, 390);
     c.fillStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.roundRect(20, 590, W - 40, 150, 34); c.fill(); c.fillStyle = '#2aa1de'; c.beginPath(); c.arc(76, 665, 34, 0, 7); c.fill();
     c.fillStyle = '#fff'; c.beginPath(); c.moveTo(56, 666); c.lineTo(96, 649); c.lineTo(88, 684); c.lineTo(75, 674); c.lineTo(70, 682); c.lineTo(68, 671); c.fill();
-    c.textAlign = 'left'; c.font = '700 30px Inter, sans-serif'; c.fillText('Write to me', 128, 654); c.font = '500 26px Inter, sans-serif'; c.fillText('Telegram @azamonopol', 128, 694, 280);
+    c.textAlign = 'left'; c.font = '700 30px Inter, sans-serif'; c.fillText('Telegram', 128, 654); c.font = '500 26px Inter, sans-serif'; c.fillText('@azamonopol', 128, 694, 280);
     c.beginPath(); c.roundRect(W / 2 - 75, H - 22, 150, 7, 4); c.fill();
   });
   const sg = new THREE.ShapeGeometry(rrect(.555, 1.206, .072)), p = sg.attributes.position; for (let i = 0; i < p.count; i++) sg.attributes.uv.setXY(i, p.getX(i) / .555 + .5, p.getY(i) / 1.206 + .5);
