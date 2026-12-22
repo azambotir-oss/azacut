@@ -10,7 +10,8 @@ function drawCard(it, img) {
     g.fillStyle = '#3a3a40'; for (let x = 14; x < 640; x += 41) { g.beginPath(); g.roundRect(x, 9, 22, 14, 4); g.fill(); }
     if (img) g.drawImage(img, 14, 32, 612, 344);
     else { const r = g.createLinearGradient(0, 32, 640, 376); r.addColorStop(0, '#6a1528'); r.addColorStop(1, '#141416'); g.fillStyle = r; g.fillRect(14, 32, 612, 344); g.fillStyle = '#e6e1e2'; g.font = `800 54px ${FONT}`; g.textAlign = 'center'; g.fillText(it.id ? it.t : 'Coming soon', 320, 220, 580); g.textAlign = 'left'; }
-    if (it.top) { g.fillStyle = '#e0b552'; g.beginPath(); g.roundRect(26, 44, 74, 82, 12); g.fill(); g.fillStyle = '#1a0c08'; g.font = `800 64px ${FONT}`; g.textAlign = 'center'; g.fillText(it.n, 63, 108); g.textAlign = 'left'; }
+    // The place in the whole list, gold for the five most viewed
+    if (it.n) { g.font = `800 64px ${FONT}`; const w = Math.max(74, g.measureText(it.n).width + 34); g.fillStyle = it.top ? '#e0b552' : '#6a1528'; g.beginPath(); g.roundRect(26, 44, w, 82, 12); g.fill(); g.fillStyle = it.top ? '#1a0c08' : '#ffffff'; g.textAlign = 'center'; g.fillText(it.n, 26 + w / 2, 108); g.textAlign = 'left'; }
     const fit = (t, y, f, size, c) => { g.fillStyle = c; do g.font = `${f} ${size}px ${FONT}`; while (g.measureText(t).width > 608 && --size > 21); g.fillText(t, 16, y, 608); };
     fit(it.t, 427, 800, 42, '#f0ebec'); fit(it.a, 474, 600, 30, '#df8294');
   });

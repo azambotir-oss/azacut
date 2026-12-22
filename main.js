@@ -5,7 +5,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Lists in the panels work even without 3D
 const works = [...CLIPS.map(c => ({ t: c.t, d: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id })), { t: 'Daydi shamol', d: 'Feature film · Editor and colorist', id: 'CiZ2JErUS4Q' }, ...CONCERTS, ...DIRECTED.map(c => ({ ...c, d: `Directed · ${c.d}` }))];
-$('list').innerHTML = works.map(w => `<a href="https://youtu.be/${w.id}" target="_blank" rel="noopener"><img src="thumbs/${w.id}.jpg" alt="" loading="lazy" width="96" height="54"><span><b>${esc(w.t)}</b><small>${esc(w.d)}</small></span></a>`).join('');
+$('list').innerHTML = works.map((w, i) => `<a href="https://youtu.be/${w.id}" target="_blank" rel="noopener"><img src="thumbs/${w.id}.jpg" alt="" loading="lazy" width="96" height="54"><span><b>${i < CLIPS.length ? `<i>${i + 1}</i> ` : ''}${esc(w.t)}</b><small>${esc(w.d)}</small></span></a>`).join('');
 $('artists').innerHTML = ARTISTS.map(a => `<a href="https://www.youtube.com/@${a.h}" target="_blank" rel="noopener">${esc(a.n)}</a>`).join(' · ');
 const norm = t => t.toLowerCase().replace(/[’'ʻ`]/g, '');
 $('q').addEventListener('input', e => { const q = norm(e.target.value.trim()); [...$('list').children].forEach((a, i) => { a.hidden = !norm(works[i].t + ' ' + works[i].d).includes(q); }); });
@@ -194,7 +194,7 @@ function start() {
     if (!miniBase || $('mini').width < 5) { mini(); miniAt = -1; } if (!miniBase || Math.abs(S - miniAt) < .02) return; miniAt = S;
     const c = $('mini'), g = c.getContext('2d'), x = 2 + S / hall.END * (c.width - 4); g.clearRect(0, 0, c.width, c.height); g.drawImage(miniBase, 0, 0); g.fillStyle = '#ff4a6a'; g.fillRect(x - 1.5, 0, 3, c.height); g.beginPath(); g.moveTo(x - 9, 0); g.lineTo(x + 9, 0); g.lineTo(x, 13); g.fill();
     if (document.activeElement !== $('range')) $('range').value = S / hall.END * 1000;
-    const k = secNow(), q = hall.sections.find(a => a.key === k), n = k === 'clips' ? hall.items.filter(i => i.sec === 'clips' && i.s < S + hall.leadItem).pop()?.n : 0;
+    const k = secNow(), q = hall.sections.find(a => a.key === k), n = hall.items.filter(i => i.sec === k && i.s < S + hall.leadItem).pop()?.n;
     const says = q.name + (n || ''); if (says !== hudSays) { hudSays = says; $('sec').textContent = q.name; $('pos').textContent = n ? `${n} of ${CLIPS.length}` : q.sub; } if (k !== lastSec) { lastSec = k; if (mode === 'hall') mark(); }
   }
 
