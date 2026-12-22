@@ -102,7 +102,7 @@ function start() {
     B.classList.toggle('snd', now); lift = now && portrait ? Math.max(0, (H - 226 - 112 - $('now').getBoundingClientRect().top) / 2) : 0; miniBase = null; miniAt = -1;
   }
   snd.addEventListener('click', () => { sound = !sound; try { localStorage.setItem('sound', sound ? 'on' : 'off'); } catch (e) {} showSound(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { chorus.hush(); rest = -1; } }); $('nw').addEventListener('click', () => { chorus.hush(); rest = -1; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { chorus.hush(); if (rest >= .4) rest = -1; } }); $('nw').addEventListener('click', () => { chorus.hush(); rest = -1; });
   function listen(dt) {
     if (!open) return; const moving = drag || Math.abs(ST - S) > .06;
     if (openPanel || moving) { if (rest) { if (openPanel || Math.abs(S - nowAt.s) > .8 || Math.abs(ST - nowAt.s) > .8) { chorus.hush(); rest = 0; } } return; }
