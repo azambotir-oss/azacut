@@ -117,14 +117,14 @@ body.flat{overflow:auto}body.flat #gl,body.flat #dots,body.flat #enter,body.flat
  body.strip #hall{display:flex;align-items:center;gap:10px;bottom:10px}body.strip #hall .row{display:contents}body.strip #where,body.strip #scrub,body.strip #style{display:none}
  body.strip #back{order:-1}body.strip #hall .btn{padding:0 14px;font-size:14px;white-space:nowrap;min-height:42px}
  body.strip #now{flex:1 1 0;width:auto;min-width:0;flex-wrap:nowrap;gap:10px;padding:6px 10px}body.strip #now>div{flex:1 1 0;order:0;min-width:0;text-align:left}body.strip #now .btn{flex:none}
- #nt,#na{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nt{font-size:16px}#na{font-size:13px}#now .credit{font-size:11.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}body.strip #now>div{gap:1px}
+ #nt,#na{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nt{font-size:16px}#na{font-size:13px}#now .credit{font-size:11px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}body.strip #now>div{gap:1px}
  body.strip #folks{position:absolute;left:0;right:0;bottom:58px}
  body.strip #tip{position:absolute;left:50%;bottom:106px;transform:translateX(-50%);margin:0}body.strip #tip[hidden]{display:none}
 }
 /* Who did what: only on the works that have it. The buttons below or beside it never move */
-.credit{color:#e0bf72;font-size:14px;line-height:1.35}.credit i{font-style:normal;font-size:.82em;color:var(--soft)}#now .credit:empty,#clip .credit:empty{display:none}
+.credit{color:#cdb27a;font-size:12px;line-height:1.35}.credit i{font-style:normal;font-size:.9em;color:var(--soft)}#now .credit:empty,#clip .credit:empty{display:none}
 @media(max-width:760px),(max-aspect-ratio:1/1){
- .credit{font-size:clamp(10.5px,3.25vw,14px);white-space:nowrap}
+ .credit{font-size:clamp(10.4px,3.25vw,11.5px);white-space:nowrap}
  body.strip #now{padding:8px 10px 9px;gap:7px}body.strip #now>div{gap:1px}body.strip #hall{bottom:16px;gap:8px}
 }
 /* Picture buttons. The page's own words stay hidden until main.js swaps them for a picture */
