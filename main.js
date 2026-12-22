@@ -42,6 +42,19 @@ $('artists').innerHTML = ARTISTS.map(a => `<a href="https://www.youtube.com/@${a
 const norm = t => t.toLowerCase().replace(/[’'ʻ`]/g, '');
 $('q').addEventListener('input', e => { const q = norm(e.target.value.trim()); [...$('list').children].forEach((a, i) => { a.hidden = !norm(works[i].t + ' ' + works[i].d).includes(q); }); });
 
+// "Top": the clips doing best right now, with the numbers of the last reading
+const short = n => { const cut = (x, u) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10) + u; return n >= 1e6 ? cut(n / 1e6, 'M') : n >= 1e3 ? cut(n / 1e3, 'K') : String(n); };
+const dated = (d, y) => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: y ? 'numeric' : undefined, timeZone: 'UTC' }).replace(/ /g, '\u00a0');
+{
+  const b = document.createElement('button'); b.dataset.go = 'hot'; b.textContent = 'Top'; document.querySelector('[data-go=clips]').before(b);
+  const s = document.createElement('section'), most = TOP.list[0].day; s.id = 'p-hot';
+  s.innerHTML = `<h2>Top right now</h2><p>${TOP.from ? `Views gained a day from ${dated(TOP.from)} to ${dated(TOP.read, true)}.` : `Average views a day since release, clips of the last 12 months. YouTube counts, ${dated(TOP.read, true)}.`}</p><ol>` + TOP.list.map((q, i) => {
+    const c = CLIPS.find(x => x.id === q.id);
+    return `<li><a href="https://youtu.be/${c.id}" data-work="${c.id}" target="_blank" rel="noopener"><em>${i + 1}</em><img src="thumbs/${c.id}.jpg" alt="" loading="lazy" width="96" height="54"><span><b>${esc(c.t)}</b><small>${esc(c.a)}</small></span><strong>${short(q.day)}<small>views a day</small></strong><i style="width:${Math.max(1.5, q.day / most * 100).toFixed(1)}%"></i><small class="all">${c.v} views in total, out since ${dated(q.out, true)}</small></a></li>`;
+  }).join('') + '</ol>';
+  $('p-list').before(s);
+}
+
 let openPanel = null, lastFocus = null;
 function panel(name) {
   openPanel = name; B.classList.toggle('panel', !!name); $('panel').hidden = !name;
@@ -54,7 +67,7 @@ $('px').addEventListener('click', () => panel(null));
 
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) {
-  B.classList.add('flat'); const go = n => panel(n === 'award' || n === 'about' || n === 'contact' ? n : 'list');
+  B.classList.add('flat'); const go = n => panel(n === 'hot' || n === 'award' || n === 'about' || n === 'contact' ? n : 'list');
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go))); go('list');
 }
 if (renderer) Promise.race([Promise.all([document.fonts.load(`800 40px Archivo`), document.fonts.load(`600 40px Archivo`)]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(start);
@@ -83,9 +96,9 @@ function start() {
   const posR = V(0, 4.5, 14), tgtR = V(0, 2.4, 0), posH = V(), tgtH = V(); let snapH = true;
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 
-  function dive(sec) {
+  function dive(sec, work) {
     const q = hall.sections.find(x => x.key === sec) || hall.sections[0]; panel(null); select(null);
-    const at = clamp(hall.toSection(q), 0, hall.END);
+    const at = clamp(work ? hall.toItem(work) : hall.toSection(q), 0, hall.END);
     if (mode === 'hall') { ST = at; if (still) S = at; return; }
     S = ST = at; SV = 0; snapH = true; mode = 'move'; dir = 1; B.classList.add('busy'); $('hall').hidden = false; if (still) p = .999; mark();
   }
@@ -93,7 +106,7 @@ function start() {
   function go(n) {
     if (mode === 'move') return;
     if (n === 'room') { mode === 'hall' ? leave() : panel(null); }
-    else if (n === 'award' || n === 'about' || n === 'contact') { select(null); panel(n); }
+    else if (n === 'hot' || n === 'award' || n === 'about' || n === 'contact') { select(null); panel(n); }
     else if (n === 'screen') dive('top');
     else if (n === 'clips') dive('top');
     else if (n === 'keys') room.tap();
@@ -243,6 +256,8 @@ function start() {
     if (e.key === 'Enter' && document.activeElement === cv) { if (mode === 'room') go('screen'); else if (mode === 'hall' && hall.kind !== 'strip' && !sel) select(hall.items.reduce((a, b) => Math.abs(b.s - S - 10) < Math.abs(a.s - S - 10) ? b : a)); }
   });
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+  // A clip in the Top list opens at its place on the timeline, where its preview plays
+  $('p-hot').addEventListener('click', e => { const a = e.target.closest('[data-work]'), it = a && hall.items.find(x => x.id === a.dataset.work); if (!it || mode === 'move') return; e.preventDefault(); dive(null, it); });
   $('home').addEventListener('click', () => go('room')); $('enter').addEventListener('click', () => go('screen')); $('back').addEventListener('click', leave); $('all').addEventListener('click', () => panel('list'));
   $('prev').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1)); $('cx').addEventListener('click', () => select(null));
   $('range').addEventListener('input', e => { untip(); ST = e.target.value / 1000 * hall.END; settle = .6; });
