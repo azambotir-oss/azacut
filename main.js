@@ -31,9 +31,8 @@ icon(document.querySelector('#p-award .btn'), 'youtube', 'Watch Daydi shamol on 
 document.querySelectorAll('#p-contact .line').forEach(a => { const b = a.querySelector('b'), n = b.textContent; b.innerHTML = ICON[{ Telegram: 'telegram', Email: 'mail', Instagram: 'instagram' }[n]]; a.setAttribute('aria-label', `${n}: ${a.textContent.trim()}`); });
 
 // Works made together with someone: "with" in data.js lists [what they did, their name, a small note if any]. The other works show no such line.
-const credited = new Map([...CLIPS, ...CONCERTS, ...DIRECTED].filter(c => c.with).map(c => [c.id, !c.with[0][0] ? `@azambot1rov with ${c.with.map(w => esc(w[1])).join(' & ')}` : ['edit: @azambot1rov', ...c.with.map(([did, who, note]) => `${did}: ${esc(who)}${note ? ` <i>${esc(note)}</i>` : ''}`.replace('&', '&amp;'))].join('&ensp;')]));
 const credits = {}; for (const id of ['na', 'ca']) { const e = credits[id] = document.createElement('small'); e.className = 'credit'; $(id).after(e); }
-const showCredit = (id, it) => { credits[id].innerHTML = credited.get(it.id) || ''; };
+const showCredit = (id, it) => { const [line, note] = credited.get(it.id) || ['', '']; credits[id].innerHTML = esc(line) + (note ? ` <i>${esc(note)}</i>` : ''); };
 
 // Lists in the panels work even without 3D
 const works = [...CLIPS.map(c => ({ t: c.t, d: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id })), { t: 'Daydi shamol', d: 'My first film · Editor and colorist', id: 'CiZ2JErUS4Q' }, ...CONCERTS, ...DIRECTED.map(c => ({ ...c, d: `Directed · ${c.d}` }))];

@@ -147,5 +147,5 @@ body.board #where,body.board #scrub,body.board #style,body.board #tip{display:no
 }
 @media(max-width:760px),(max-aspect-ratio:1/1){.btn.pict{width:42px;height:42px;min-height:42px}#now .btn.pict,#clip .btn.pict{flex:none;width:76px;height:44px;padding:0}#now{justify-content:center;gap:14px}#clip .row{justify-content:center;gap:14px}#write::after{left:0;right:auto}}
 /* On a wide screen the title already stands under the cover */
-@media(min-aspect-ratio:1/1) and (min-height:481px){#now{width:auto;padding:9px 12px;gap:12px}#now{position:relative}#now>div:not(:has(.ask)){display:contents}#now>div:not(:has(.ask)) :is(b,span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#now .credit{position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);width:max-content;max-width:calc(50vw - 150px);padding:6px 13px;border-radius:12px;background:#141416e6}}
+@media(min-aspect-ratio:1/1) and (min-height:481px){#now{width:auto;padding:9px 12px;gap:12px}#now{position:relative}#now>div:not(:has(.ask)){display:contents}#now>div:not(:has(.ask)) :is(b,span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#now .credit{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}

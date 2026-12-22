@@ -31,7 +31,7 @@ const CLIPS = [
   {"t":"Soxtalar (Shohrux with Milena Madmusayeva)","a":"Ummon","y":"2023","v":"47M","id":"J2_MBahO-z0","c":108},
   {"t":"Chamadon","a":"Ozoda","y":"2025","v":"42M","id":"-BwtEHb8ugw","c":111,"with":[["color/vfx","@donclips"]]},
   {"t":"O’ynaymiz kel","a":"Mirjalol Nematov","y":"2024","v":"39M","id":"G41UYssY8go","c":140},
-  {"t":"Yetar (with Qahramon Ruzmetov)","a":"Asl Wayne","y":"2024","v":"39M","id":"Jsf599HLruc","c":48,"with":[["","@d_one_bars"]]},
+  {"t":"Yetar (with Qahramon Ruzmetov)","a":"Asl Wayne","y":"2024","v":"39M","id":"Jsf599HLruc","c":48},
   {"t":"Isyon","a":"Ozoda","y":"2023","v":"38M","id":"2Ieva28N9tE","c":208},
   {"t":"I love you","a":"Mirjalol Nematov","y":"2024","v":"36M","id":"EwOoE6pUAFY","c":71},
   {"t":"Telba","a":"Shohruhxon","y":"2022","v":"35M","id":"ik0xtniymi8","c":68},

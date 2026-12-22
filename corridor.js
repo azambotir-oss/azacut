@@ -3,6 +3,9 @@ const PATH = s => ({ x: 7 * Math.sin(s / 70) + 3 * Math.sin(s / 31), y: 1.6 * Ma
 const YAW = s => { const a = PATH(s - .5), b = PATH(s + .5); return Math.atan2(-(b.x - a.x), -(b.z - a.z)); };
 const CARD_W = 5, CARD_H = 5 * 500 / 640;
 
+// Who else worked on a clip: [line, tiny note]. With no role named it reads "@azambot1rov with @who".
+const credited = new Map([...CLIPS, ...CONCERTS, ...DIRECTED].filter(c => c.with).map(c => [c.id, [c.with[0][0] ? ['edit: @azambot1rov', ...c.with.map(([did, who]) => `${did}: ${who}`)].join('\u2002') : `@azambot1rov with ${c.with.map(w => w[1]).join(' & ')}`, c.with.map(w => w[2]).find(Boolean) || '']]));
+
 // Film-frame pictures, drawn when a work comes near and dropped when it is far
 function drawCard(it, img) {
   return canvasTex(640, 500, g => {
@@ -13,7 +16,9 @@ function drawCard(it, img) {
     // The place in the whole list, gold for the five most viewed
     if (it.n) { g.font = `800 64px ${FONT}`; const w = Math.max(74, g.measureText(it.n).width + 34); g.fillStyle = it.top ? '#e0b552' : '#6a1528'; g.beginPath(); g.roundRect(26, 44, w, 82, 12); g.fill(); g.fillStyle = it.top ? '#1a0c08' : '#ffffff'; g.textAlign = 'center'; g.fillText(it.n, 26 + w / 2, 108); g.textAlign = 'left'; }
     const fit = (t, y, f, size, c) => { g.fillStyle = c; do g.font = `${f} ${size}px ${FONT}`; while (g.measureText(t).width > 608 && --size > 21); g.fillText(t, 16, y, 608); };
-    fit(it.t, 427, 800, 42, '#f0ebec'); fit(it.a, 474, 600, 30, '#df8294');
+    const [line, note] = credited.get(it.id) || [];
+    fit(it.t, line ? 419 : 427, 800, line ? 40 : 42, '#f0ebec'); fit(it.a, line ? 458 : 474, 600, line ? 29 : 30, '#df8294');
+    if (line) { fit(line, 489, 500, 24, '#cdb27a'); if (note) { const x = 16 + g.measureText(line).width + 9; g.font = `500 14px ${FONT}`; g.fillStyle = '#b4aeb0'; g.fillText(note, x, 489, 624 - x); } }
   });
 }
 // Pictures wait in a line and one is drawn and sent to the graphics card per frame, so moving along the timeline never stalls.
