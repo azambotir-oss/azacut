@@ -25,8 +25,8 @@ body:not(.in-room) #intro,body.busy #intro,body.panel #intro{opacity:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;background:var(--acc);border:1px solid #93304a;color:#fff;font-weight:600;text-decoration:none}
 .btn:hover{background:#84203a}
 .btn.alt{background:#0b0b0cb8;border-color:#5a5a60}
-#enter{position:fixed;z-index:3;right:max(3vw,16px);bottom:28px;transition:opacity .4s}
-#swap{position:fixed;z-index:3;right:max(3vw,16px);bottom:84px;min-height:40px;font-size:14px;padding:0 16px}
+#enter,#tip{display:none} /* the play button on the monitor says it */
+#swap{position:fixed;z-index:3;right:max(3vw,16px);bottom:28px}
 body:not(.in-room) #enter,body.busy #enter,body.panel #enter,body:not(.in-room) #swap,body.busy #swap,body.panel #swap,body.busy #dots,body.panel #dots,body:not(.in-room) #dots{opacity:0;pointer-events:none;visibility:hidden}
 #dots button{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;z-index:1}
 #dots i{position:absolute;inset:17px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px #ffffff30}
@@ -36,14 +36,14 @@ body:not(.in-room) #enter,body.busy #enter,body.panel #enter,body:not(.in-room) 
 #dots .see i{inset:0;background:var(--acc);box-shadow:none;border:2px solid #fff}
 #dots .see i::before{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid #fff;animation:pulse 1.8s ease-out infinite}
 #dots .see i::after{content:'';position:absolute;left:15px;top:11px;border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent}
-#dots .see{z-index:2}#dots .see span{opacity:1;left:52px;top:4px;padding:3px 14px;border-radius:999px;font-weight:600;font-size:16px;color:#fff}
+#dots .see{z-index:2}#dots .see span{left:52px;top:4px;padding:3px 14px;border-radius:999px;font-weight:600;font-size:16px;color:#fff}
 @keyframes pulse{from{transform:scale(1);opacity:.9}to{transform:scale(2.1);opacity:0}}
 #tip{justify-self:center;margin:0 0 14px;padding:10px 18px;border-radius:999px;background:#0b0b0ce6;border:1px solid var(--bur);text-align:center}
 #hall{position:fixed;z-index:3;left:max(3vw,16px);right:max(3vw,16px);bottom:20px;display:grid;gap:10px;transition:opacity .3s}
 body.busy #hall,body.clip #hall{opacity:0;pointer-events:none;visibility:hidden}
 #now{justify-self:center;display:flex;gap:16px;align-items:center;width:min(720px,100%);padding:12px 14px;border-radius:18px;background:#141416f2;border:1px solid var(--line)}
 #now>div{flex:1;display:grid;gap:3px}#nt{font:800 20px/1.1 Archivo,Inter,sans-serif}#na{color:var(--soft);font-size:15px}#now .btn{flex:none}
-#style{position:fixed;z-index:3;right:max(3vw,16px);top:76px;min-height:42px;font-size:14px;padding:0 16px}
+#style{position:fixed;z-index:3;right:max(3vw,16px);top:76px}
 body.in-room #style,body.busy #style,body.panel #style,body.clip #style{visibility:hidden}
 body.strip #tip{margin-bottom:4px}
 /* Previews: the sound button and YouTube's player, which must stay at least 200 by 200 and uncovered */
@@ -91,15 +91,15 @@ body.flat{overflow:auto}body.flat #gl,body.flat #dots,body.flat #enter,body.flat
 @media(min-width:761px) and (max-width:1400px){body.panel .name{display:none}}
 @media(max-width:960px){.name{display:none}}
 @media(max-width:760px),(max-aspect-ratio:1/1){
- #top{padding:10px 12px;flex-wrap:wrap;gap:10px}#nav{order:-1;margin:0}#write{order:0}.name{display:none}#nav{width:100%;justify-content:space-between}
+ #top{padding:10px 12px;flex-wrap:wrap;gap:10px}#nav{order:-1;margin:0}.name{display:none}#nav{width:100%;justify-content:space-between}
  #nav{gap:0}#nav button{padding:0 clamp(6px,2.2vw,12px);font-size:14px}
  body.in-room::before{height:40%;background:linear-gradient(0deg,#050405f2 45%,#05040500)}
- #intro{left:16px;right:16px;bottom:88px;text-align:center;max-width:none;margin:0 auto}#intro .aw{font-size:14px}
+ #intro{left:16px;right:16px;bottom:34px;text-align:center;max-width:none;margin:0 auto}#intro .aw{font-size:14px;text-wrap:balance}
  #tip{border-radius:14px;font-size:15px}
- #enter{left:50%;right:auto;transform:translateX(-50%);bottom:24px;white-space:nowrap}#swap{right:12px;top:70px;bottom:auto;min-height:42px}
+ #swap{right:12px;top:70px;bottom:auto}
  #clip{flex-direction:column;align-items:stretch;gap:12px}#clip .btn{flex:1;padding:0 12px}
  #style{right:12px;top:70px}
- #now{flex-wrap:wrap;gap:10px;padding:12px}#now>div{flex:1 1 100%;order:-1;text-align:center}#now .btn{flex:1;padding:0 6px;font-size:clamp(13px,3.9vw,16px);white-space:nowrap}#now[hidden]{display:none}
+ #now{flex-wrap:wrap;gap:10px;padding:12px}#now>div{flex:1 1 100%;order:-1;text-align:center}#now[hidden]{display:none}
  #snd{width:42px;height:42px;position:absolute;right:12px;top:70px}body.strip:not(.nosound) #style{right:64px}
  #nt{font-size:clamp(17px,4.8vw,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #tip{position:fixed;top:116px;left:50%;transform:translateX(-50%);padding:5px 14px;font-size:14px;white-space:nowrap}
@@ -121,6 +121,17 @@ body.flat{overflow:auto}body.flat #gl,body.flat #dots,body.flat #enter,body.flat
  body.strip #folks{position:absolute;left:0;right:0;bottom:58px}
  body.strip #tip{position:absolute;left:50%;bottom:106px;transform:translateX(-50%);margin:0}body.strip #tip[hidden]{display:none}
 }
-#write{font-size:0;width:46px;height:46px;min-height:46px;padding:0;gap:0}#write svg{flex:none;width:21px;height:21px}
-@media(max-width:760px),(max-aspect-ratio:1/1){#write{width:42px;height:42px;min-height:42px}}
+/* Picture buttons. The page's own words stay hidden until main.js swaps them for a picture */
+#write,#nw,#cy,#back,#all,#style,#swap{font-size:0}
+.btn.pict{flex:none;width:46px;min-height:46px;height:46px;padding:0;gap:0}#nw.pict,#cy.pict,#p-award .pict{width:76px}.pict svg{flex:none}#write svg{width:21px;height:21px}
+.line b{display:grid;place-items:center;width:24px}.line{justify-content:flex-start;align-items:center;gap:14px}
+@media(hover:hover){
+ #write,#nw,#cy,#back,#all{position:relative}
+ [data-tip]::after{content:attr(data-tip);position:absolute;z-index:9;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);padding:5px 11px;border-radius:7px;background:#0b0b0cf2;border:1px solid var(--line);color:var(--ink);font:500 14px/1.3 Inter,system-ui,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
+ [data-tip]:hover::after,[data-tip]:focus-visible::after{opacity:1}
+ #write::after,#style::after{bottom:auto;top:calc(100% + 9px)}#write::after,#style::after,#swap::after,#all::after{left:auto;right:0;transform:none}#back::after{left:0;transform:none}
+}
+@media(max-width:760px),(max-aspect-ratio:1/1){.btn.pict{width:42px;height:42px;min-height:42px}#now .btn.pict,#clip .btn.pict{flex:none;width:76px;height:44px;padding:0}#now{justify-content:center;gap:14px}#clip .row{justify-content:center;gap:14px}#write::after{left:0;right:auto}}
+/* On a wide screen the title already stands under the cover */
+@media(min-aspect-ratio:1/1) and (min-height:481px){#now{width:auto;padding:9px 12px;gap:12px}#now>div:not(:has(.ask)){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}

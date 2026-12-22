@@ -9,8 +9,26 @@ const root = document.documentElement, view = document.querySelector('meta[name=
 if (view) view.content = 'width=device-width, initial-scale=1, maximum-scale=1';
 for (const e of ['gesturestart', 'gesturechange']) document.addEventListener(e, x => x.preventDefault(), { passive: false });
 
-// The Telegram button is a picture only: its words are for screen readers and the hint under a mouse
-{ const w = $('write'); w.innerHTML = w.querySelector('svg').outerHTML; w.setAttribute('aria-label', 'Telegram'); w.title = 'Telegram'; }
+// Buttons carry a picture only: the words are read out by screen readers and shown as a hint under a mouse
+const line = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  youtube: '<svg viewBox="0 0 28 20" width="31" height="22" aria-hidden="true"><rect width="28" height="20" rx="5.5" fill="currentColor"/><path d="M11 5.6v8.8l7.8-4.4z" fill="#6a1528"/></svg>',
+  home: line('<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-6h4v6"/>'),
+  list: line('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'),
+  fly: line('<path d="M3 4h18v16H3zM9 9.5h6v5H9zM3 4l6 5.5M21 4l-6 5.5M3 20l6-5.5M21 20l-6-5.5"/>'),
+  row: line('<path d="M7.5 6h9v12h-9zM3 8.5v7M21 8.5v7"/>'),
+  retro: line('<path d="M3 8h18v12H3zM8 3l4 5 4-5M16.5 12v4"/>'),
+  real: line('<path d="M2.5 5h19v11h-19zM12 16v4M8 20h8"/>'),
+  telegram: $('write').querySelector('svg').outerHTML,
+  mail: line('<path d="M3 5.5h18v13H3zM3.5 6.5 12 13l8.5-6.5"/>'),
+  instagram: line('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>')
+};
+const hint = (b, says) => { b.setAttribute('aria-label', says); b.dataset.tip = says; };
+const icon = (b, pic, says) => { b.innerHTML = ICON[pic]; b.classList.add('pict'); hint(b, says); };
+icon($('write'), 'telegram', 'Telegram'); icon($('nw'), 'youtube', 'Watch on YouTube'); icon($('cy'), 'youtube', 'Watch on YouTube'); icon($('back'), 'home', 'Back to the room'); icon($('all'), 'list', 'All videos');
+icon(document.querySelector('#p-award .btn'), 'youtube', 'Watch Daydi shamol on YouTube');
+{ const aw = document.querySelector('#intro .aw'); aw.textContent = aw.textContent.replace('5 billion+', '5\u00a0billion+').replace('YouTube views', 'YouTube\u00a0views').replace(' ·', '\u00a0·'); }
+document.querySelectorAll('#p-contact .line').forEach(a => { const b = a.querySelector('b'), n = b.textContent; b.innerHTML = ICON[{ Telegram: 'telegram', Email: 'mail', Instagram: 'instagram' }[n]]; a.setAttribute('aria-label', `${n}: ${a.textContent.trim()}`); });
 
 // Lists in the panels work even without 3D
 const works = [...CLIPS.map(c => ({ t: c.t, d: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id })), { t: 'Daydi shamol', d: 'My first film · Editor and colorist', id: 'CiZ2JErUS4Q' }, ...CONCERTS, ...DIRECTED.map(c => ({ ...c, d: `Directed · ${c.d}` }))];
@@ -163,7 +181,7 @@ function start() {
 
   function setHall(k) {
     const sec = hall && mode === 'hall' ? secNow() : null; select(null); hall = halls[k] ||= (k === 'strip' ? buildStrip : buildCorridor)();
-    B.classList.toggle('strip', k === 'strip'); $('style').textContent = k === 'strip' ? 'Fly-through view' : 'Simple view'; $('now').hidden = k !== 'strip'; nowAt = null; miniAt = -1; look = lookT = 0; snapH = true; lastSec = '';
+    B.classList.toggle('strip', k === 'strip'); icon($('style'), k === 'strip' ? 'fly' : 'row', k === 'strip' ? 'Fly-through view' : 'Simple view'); $('now').hidden = k !== 'strip'; nowAt = null; miniAt = -1; look = lookT = 0; snapH = true; lastSec = '';
     $('tip').textContent = k === 'strip' ? 'Swipe left and right, or tap a cover.' : 'Swipe or scroll to move along the timeline. Tap a frame to open it.';
     SV = 0; if (sec) S = ST = clamp(hall.toSection(hall.sections.find(q => q.key === sec) || hall.sections[hall.sections.length - 1]), 0, hall.END);
     if (k === 'strip') { if (!groups) { allGroups = findGroups(); groups = allGroups[by]; showFolks(); } } if (room) resize(); showSound();
@@ -175,7 +193,7 @@ function start() {
   function setRoom(k) {
     kind = k; if (!rooms[k]) { rooms[k] = (k === 'retro' ? buildRoom : buildStudio)(renderer); rooms[k].start(); } room = rooms[k]; room.scene.add(veil); picKey = '';
     dots = {}; $('dots').textContent = ''; for (const [n, q] of Object.entries(room.spots)) { const b = document.createElement('button'); b.innerHTML = `<i></i><span>${esc(q.label)}</span>`; b.setAttribute('aria-label', q.label); b.addEventListener('click', () => go(n)); $('dots').append(b); dots[n] = b; }
-    dots.screen.className = 'see'; $('swap').textContent = k === 'retro' ? 'Real room' : 'Retro room'; yawT = pitchT = 0; zoom = 1; resize();
+    dots.screen.className = 'see'; icon($('swap'), k === 'retro' ? 'real' : 'retro', k === 'retro' ? 'Real room' : 'Retro room'); yawT = pitchT = 0; zoom = 1; resize();
   }
   $('swap').addEventListener('click', () => { if (mode === 'room') { panel(null); setRoom(kind === 'retro' ? 'studio' : 'retro'); } });
   const tmp = V();
