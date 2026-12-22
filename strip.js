@@ -1,5 +1,6 @@
 // The simple timeline: works stand in one row, the visitor moves left and right, and the one at the playhead is big.
 // Has the same shape as the corridor (items, sections, update, cam), so main.js can swap one for the other.
+const COVER = { w: 4.78, h: 2.685, y: .3575 }; // the picture on a card, measured from the middle of the card
 function buildStrip() {
   const scene = new THREE.Scene(), BG = '#0b0a0c'; scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(BG, 16, 38);
   const items = [], sections = [], D = 4.3; let s = 0;
@@ -16,6 +17,8 @@ function buildStrip() {
 
   // Works
   const geo = new THREE.PlaneGeometry(CARD_W, CARD_H);
+  // On a phone only the cover itself is shown, in the shape of the video that plays in its place. The title stands right below it anyway.
+  const bare = new THREE.PlaneGeometry(COVER.w, COVER.h).translate(0, COVER.y, 0); { const p = bare.attributes.position; for (let i = 0; i < p.count; i++) bare.attributes.uv.setXY(i, p.getX(i) / CARD_W + .5, p.getY(i) / CARD_H + .5); }
   items.forEach(it => {
     const g = it.g = new THREE.Group(); g.position.x = it.s; scene.add(g);
     it.m = new THREE.Mesh(geo, basic('#2a1218')); it.r = new THREE.Mesh(geo, basic('#0a0506', { side: THREE.DoubleSide })); it.r.scale.y = -1; it.m.userData.item = it; it.lit = .4; g.add(it.m, it.r);
@@ -38,8 +41,9 @@ function buildStrip() {
   const line = new THREE.Mesh(new THREE.BoxGeometry(.06, .05, 5), red); line.position.set(0, .06, 3.9); const head = new THREE.Mesh(new THREE.ConeGeometry(.26, .4, 3).rotateX(Math.PI / 2 * 3), red); head.position.set(0, .1, 1.5); head.rotation.y = Math.PI; play.add(line, head);
   const glow = glowTex(), halo = new THREE.Mesh(new THREE.PlaneGeometry(22, 15), basic('#8a2238', { map: glow, transparent: true, opacity: .5, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); halo.position.set(0, 2.6, -3); play.add(halo);
 
-  // A phone screen is too narrow for five full cards, so there the neighbours tuck in behind the big one.
-  const packX = v => 1.7 * v + 1.25 * (1 - Math.pow(.2, v)), packK = v => .86 + .42 * Math.exp(-1.1 * v * v);
+  // A phone shows one big cover, wide enough for YouTube's player (356 by 200 at least), with the next ones looking in from the sides.
+  const packX = v => 5.85 * v, packK = v => 1.1 + .18 * Math.exp(-2.2 * v * v), BIG = COVER.w * 1.28;
+  const coverPx = () => Math.min(Math.max(innerWidth * .886, Math.min(356, innerWidth - 8)), Math.max(130, innerHeight - (innerHeight <= 668 ? 438 : 462)) * 16 / 9);
   // At either end of the row the camera stops and only the playhead moves on, so five works stay in view.
   const ease = v => v < -.5 ? 0 : v < .5 ? (v + .5) ** 2 / 2 : Math.min(v, 2), gapL = S => ease(2 - S / D), gapR = S => ease(S / D - (items.length - 3));
   const soft = v => Math.tanh(v * 1.7);
@@ -49,25 +53,25 @@ function buildStrip() {
     toSection: q => q.s, toItem: it => it.s, fov: () => 40,
     nearest: S => items.reduce((a, b) => Math.abs(b.s - S) < Math.abs(a.s - S) ? b : a),
     unitsPerPx: 0, portrait: false, lift: 0, // lift: how many pixels higher the works stand on a phone, so the player fits
-    layout(portrait) { this.portrait = portrait; }, mid() { return [this.x || 0, this.portrait ? 2.8 : 2.5, .6]; }, // the middle of the row as the camera sees it
+    layout(portrait) { this.portrait = portrait; for (const it of items) it.m.geometry = it.r.geometry = portrait ? bare : geo; }, mid() { return [this.x || 0, this.portrait ? 2.52 : 2.5, .6]; }, // the middle of the row as the camera sees it
     cam(S, sel, cam, V, mx, my) {
-      const t = Math.tan(cam.fov * Math.PI / 360), d = this.portrait ? 6.85 / (t * cam.aspect) : Math.max(12.6 / (t * cam.aspect), 15);
+      const t = Math.tan(cam.fov * Math.PI / 360), px = coverPx(), d = this.portrait ? .8 + BIG * innerWidth / px / (2 * t * cam.aspect) : Math.max(12.6 / (t * cam.aspect), 15);
       // A wide screen always fits five works, centred in the space between the menu and the controls.
-      const upp = 2 * t * d / innerHeight, y = this.portrait ? 2.8 - (innerHeight / 2 - (innerHeight - 226) / 2 + this.lift) * upp : innerHeight <= 480 ? 1.9 : 2.4 - 134 * t * d / innerHeight; scene.fog.near = d + 2; scene.fog.far = d + 24;
-      const x = S + (gapL(S) - gapR(S)) * (this.portrait ? 1.7 : D + .02); this.x = x;
-      this.unitsPerPx = this.portrait ? D / 80 : 2 * t * cam.aspect * (d - 1) / innerWidth;
-      return [V(x + mx * .5, y + (this.portrait ? 5 : 1.7) - my * .3, d), V(x, y, 0)];
+      const upp = 2 * t * d / innerHeight, y = this.portrait ? 2.52 - (innerHeight / 2 - (innerHeight - (innerHeight <= 668 ? 202 : 238)) / 2 + this.lift) * upp : innerHeight <= 480 ? 1.9 : 2.4 - 134 * t * d / innerHeight; scene.fog.near = d + 2; scene.fog.far = d + 24;
+      const x = this.portrait ? S : S + (gapL(S) - gapR(S)) * (D + .02); this.x = x;
+      this.unitsPerPx = this.portrait ? D * BIG / packX(1) / px : 2 * t * cam.aspect * (d - 1) / innerWidth;
+      return [V(x + mx * .5, y + (this.portrait ? .5 : 1.7) - my * .3, d), V(x, y, 0)];
     },
     update(t, S, speed, still, dt) {
       const base = Math.floor(S / .3) - NB / 2;
       for (let i = 0; i < NB; i++) { const n = base + i, x = n * .3, d = x - S, near = Math.exp(-d * d / 6); let h = .08 + .42 * hash(n) * (.35 + .65 * Math.abs(Math.sin(n * .13))); if (!still) h *= 1 + near * (.4 + .4 * Math.sin(t * 7 + n * 1.7)); M.makeScale(1, h, 1); M.setPosition(x, h / 2 + .02, 3.95); bars.setMatrixAt(i, M); bars.setColorAt(i, C.copy(cold).lerp(hot, near)); }
-      bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true; play.position.x = S; line.visible = gapL(S) + gapR(S) < .2;
+      bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true; play.position.x = S; line.visible = this.portrait || gapL(S) + gapR(S) < .2;
       for (const it of items) {
         const d = it.s - S, a = Math.abs(d); it.g.visible = a < 30; if (a < 34) want(it); else if (a > 60) drop(it); if (!it.g.visible) continue;
-        const u = d / D, au = Math.abs(u), f = Math.exp(-(u * u) * 1.9), k = this.portrait ? packK(au) : .92 + f * .36, y = CARD_H * k / 2 + .3;
+        const u = d / D, au = Math.abs(u), f = Math.exp(-(u * u) * 1.9), k = this.portrait ? packK(au) : .92 + f * .36, y = this.portrait ? .8 + (COVER.h / 2 - COVER.y) * k : CARD_H * k / 2 + .3;
         it.m.scale.setScalar(k); it.r.scale.set(k, -k, 1); it.m.position.y = y; it.r.position.y = -y; it.g.position.z = f * 1.1 - .4; it.g.rotation.y = -soft(u) * .6;
         it.g.position.x = it.s + Math.sign(u) * 1.75 * (1 - Math.exp(-1.15 * au)); // room for the big one
-        if (this.portrait) { it.g.position.x = S + Math.sign(u) * packX(au); it.g.position.z = .8 - Math.min(au, 6) * .9; it.g.rotation.y = -soft(u) * .22; }
+        if (this.portrait) { it.g.position.x = S + Math.sign(u) * packX(au); it.g.position.z = .8 - Math.min(au, 1) * .3; it.g.rotation.y = 0; }
         const reach = 2.1 + (u > 0 ? gapL(S) : gapR(S)), lit = Math.max(.62 + .38 * f - Math.max(0, au - reach) * .6, it.hover ? .85 : 0); it.lit += (lit - it.lit) * (1 - Math.exp(-dt * 13)); if (it.tex) { it.m.material.color.setScalar(it.lit); it.r.material.color.setScalar(it.lit * .28); }
       }
     }

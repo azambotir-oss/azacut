@@ -107,7 +107,7 @@ function start() {
   // The player covers the picture of the work in the middle, but is never smaller than 200 by 200, the least YouTube allows.
   function place(it) {
     corner.set(-2.39, 1.7, 0); it.m.localToWorld(corner).project(camH); const x = (corner.x + 1) / 2 * W, y = (1 - corner.y) / 2 * H; corner.set(2.39, -.985, 0); it.m.localToWorld(corner).project(camH); const x2 = (corner.x + 1) / 2 * W, y2 = (1 - corner.y) / 2 * H;
-    const w = Math.max(200, Math.round(x2 - x)), h = Math.max(200, Math.round(y2 - y)); if (yt.w !== w || yt.h !== h) { yt.w = w; yt.h = h; yt.style.width = w + 'px'; yt.style.height = h + 'px'; }
+    const w = Math.min(W, Math.max(200, Math.round(x2 - x) + 4)), h = Math.max(200, Math.round(y2 - y) + 2); if (yt.w !== w || yt.h !== h) { yt.w = w; yt.h = h; yt.style.width = w + 'px'; yt.style.height = h + 'px'; }
     yt.style.transform = `translate(${clamp((x + x2 - w) / 2, 4, Math.max(4, W - w - 4)).toFixed(1)}px,${((y + y2 - h) / 2).toFixed(1)}px)`;
     // On a phone the works stand so that the player fits between the menu and the controls
     if (portrait) hall.lift += clamp((y + y2) / 2 - (room4.top + room4.end) / 2, -3, 3) * (still ? 1 : .2);
@@ -181,7 +181,7 @@ function start() {
     if (mode === 'room') { ray.setFromCamera(ptr, camR); const h = ray.intersectObjects(room.pickable, true)[0]; return h && h.object.userData.act; }
     if (mode === 'hall') { ray.setFromCamera(ptr, camH); const h = ray.intersectObjects(hall.pick.filter(m => m.parent.visible), false)[0]; return h && h.object.userData.item; }
   };
-  cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: pts.size > 1 }; cv.classList.add('drag'); });
+  cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: pts.size > 1, from: hall.nearest?.(ST) }; cv.classList.add('drag'); });
   cv.addEventListener('pointermove', e => {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, e);
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch && mode === 'room') zoom = clamp(zoom * pinch / d, .6, 1.15); pinch = d; if (drag) drag.moved = true; return; }
@@ -197,7 +197,7 @@ function start() {
   });
   // What is under the mouse is looked up at most once per frame.
   function hover() { const h = hit(hoverAt); hoverAt = null; if (h === hovered) return; hovered = h; cv.classList.toggle('hit', !!h); if (mode === 'room') for (const n in dots) dots[n].classList.toggle('hot', n === h); else hall.items.forEach(i => { i.hover = i === h; }); }
-  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; ST = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)).s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') { if (hall.kind !== 'strip') select(h && h !== sel ? h : null); else if (h) { if (open && h === nowAt && Math.abs(ST - h.s) < .1) toggle(h); slide(h); } } } } if (!pts.size) drag = null; };
+  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; let to = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)); const dx = e.clientX - drag.x0; if (portrait && to === drag.from && Math.abs(dx) > 36) to = hall.items[clamp(hall.items.indexOf(to) - Math.sign(dx), 0, hall.items.length - 1)]; ST = to.s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') { if (hall.kind !== 'strip') select(h && h !== sel ? h : null); else if (h) { if (open && h === nowAt && Math.abs(ST - h.s) < .1) toggle(h); slide(h); } } } } if (!pts.size) drag = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY * (e.deltaMode ? 30 : 1); if (mode === 'room') { zoom = clamp(zoom + d * .0006, .5, 1.15); if (zoom <= .51) dive('top'); } else if (mode === 'hall') { if (sel) select(null); untip(); ST = clamp(ST + (d + e.deltaX) * (hall.kind === 'strip' ? .018 : .03), 0, hall.END); settle = .35; } }, { passive: false });
   addEventListener('keydown', e => {
@@ -255,7 +255,7 @@ function start() {
       #include <colorspace_fragment>
     }` })); veil.renderOrder = 10; veil.frustumCulled = false; veil.visible = false;
   function aim() {
-    const g = room.glass, t = Math.tan(camR.fov * Math.PI / 360), a = camR.aspect, wide = Math.max(1.1, portrait ? .48 * g.w / g.h : 0), dz = g.edge + g.w / (t * a * wide); // wide: the glass against the width of the page
+    const g = room.glass, t = Math.tan(camR.fov * Math.PI / 360), a = camR.aspect, wide = Math.max(1.1, portrait ? .6 * g.w / g.h : 0), dz = g.edge + g.w / (t * a * wide); // wide: the glass against the width of the page
     let y = 0; if (hall.mid) { hallCam(0); camH.updateMatrixWorld(); y = q1.set(...hall.mid()).project(camH).y; }
     camE.fov = camR.fov; camE.aspect = a; camE.updateProjectionMatrix(); camE.position.set(g.x, g.y - y * t * dz, g.z + dz); camE.updateMatrixWorld(); END.multiplyMatrices(camE.projectionMatrix, camE.matrixWorldInverse);
     room.screenM.uniforms.end.value = END; room.screenM.uniforms.rect.value = part;

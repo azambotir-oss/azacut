@@ -106,7 +106,9 @@ body.flat{overflow:auto}body.flat #gl,body.flat #dots,body.flat #enter,body.flat
  #panel .close{position:sticky;float:right;top:0;right:0}
  #panel h2{font-size:32px}
 }
-@media(max-height:668px) and (max-aspect-ratio:1/1){body.strip:not(.nosound) #where{display:none}}
+@media(max-aspect-ratio:17/20){body.strip:not(.in-room) #tip{display:none}} /* the big cover needs the room, and the next works look in from the sides */
+@media(max-height:668px) and (max-aspect-ratio:1/1){body.strip #where{display:none}}
+@media(max-width:340px){body.strip #hall .row .btn{padding:0 12px;font-size:14px;white-space:nowrap}}
 @media(max-height:480px){#intro p{display:none}}
 @media(max-width:390px){#nav button{font-size:13px;padding:0 6px}}
 /* A phone on its side: one row of controls, so the five works stay clear */
