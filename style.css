@@ -49,7 +49,7 @@ body.strip #tip{margin-bottom:4px}
 #snd{flex:none;width:46px;height:46px;padding:0;display:none;place-items:center;border-radius:50%;background:#0b0b0cb8;border:1px solid var(--line)}
 body.strip:not(.in-room):not(.nosound) #snd{display:grid}#snd:hover{border-color:var(--bur)}#snd .yes{display:none}#snd.on{color:#fff;background:var(--acc)}#snd.on .yes{display:inline}#snd.on .no{display:none}
 #yt{position:fixed;left:0;top:0;z-index:2;width:200px;height:200px;border-radius:10px;overflow:hidden;background:#000;opacity:0;visibility:hidden;pointer-events:none}
-#yt.show{opacity:1;visibility:visible;transition:opacity .35s}#yt.tap{pointer-events:auto}#yt iframe{display:block;width:100%;height:100%;border:0}#na.ask{color:#fff;font-weight:600}
+#yt.show{opacity:1;visibility:visible;transition:opacity .35s}#yt.tap{pointer-events:auto}#yt iframe{display:block;width:100%;height:100%;border:0}#pp{display:grid;place-items:center;padding:0}#pp .stop,#pp.on .go{display:none}#pp.on .stop{display:inline}#na.ask{color:#fff;font-weight:600}
 /* Artists: one low row that scrolls sideways */
 #folks{display:none;position:relative;gap:8px;align-items:center;height:46px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;user-select:none;-webkit-mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 28px),#0000);mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 28px),#0000);padding:0 28px 0 14px;margin:0 -14px}
 #folks::-webkit-scrollbar{display:none}body.strip #folks{display:flex}
@@ -97,7 +97,7 @@ body.flat{overflow:auto}body.flat #gl,body.flat #dots,body.flat #enter,body.flat
  #enter{left:50%;right:auto;transform:translateX(-50%);bottom:24px;white-space:nowrap}#swap{right:12px;top:70px;bottom:auto;min-height:42px}
  #clip{flex-direction:column;align-items:stretch;gap:12px}#clip .btn{flex:1;padding:0 12px}
  #style{right:12px;top:70px}
- #now{flex-wrap:wrap;gap:10px;padding:12px}#now>div{flex:1 1 100%;order:-1;text-align:center}#now .btn{flex:1;padding:0 10px}#now[hidden]{display:none}
+ #now{flex-wrap:wrap;gap:10px;padding:12px}#now>div{flex:1 1 100%;order:-1;text-align:center}#now .btn{flex:1;padding:0 6px;font-size:clamp(13px,3.9vw,16px);white-space:nowrap}#now[hidden]{display:none}
  #snd{width:42px;height:42px;position:absolute;right:12px;top:70px}body.strip:not(.nosound) #style{right:64px}
  #nt{font-size:clamp(17px,4.8vw,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #tip{position:fixed;top:116px;left:50%;transform:translateX(-50%);padding:5px 14px;font-size:14px;white-space:nowrap}

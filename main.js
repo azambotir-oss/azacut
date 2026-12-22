@@ -88,16 +88,19 @@ function start() {
   const slide = it => { untip(); ST = it.s; settle = 0; };
   const shift = d => { const l = hall.items, i = l.indexOf(hall.nearest(ST)); slide(l[clamp(i + d, 0, l.length - 1)]); };
   let nowAt = null;
-  function showNow() { const it = hall.nearest(S); if (it === nowAt) return; nowAt = it; $('nt').textContent = it.t; $('na').textContent = it.a; $('na').classList.remove('ask'); $('nw').hidden = !it.id; if (it.id) $('nw').href = 'https://youtu.be/' + it.id; markFolks(); }
+  function showNow() { const it = hall.nearest(S); if (it === nowAt) return; nowAt = it; $('nt').textContent = it.t; $('na').textContent = it.a; $('na').classList.remove('ask'); showPlay(); $('nw').hidden = !it.id; if (it.id) $('nw').href = 'https://youtu.be/' + it.id; markFolks(); }
   // --- previews: stopping on a clip plays a piece of its chorus right where its cover stands
   const yt = document.createElement('div'), snd = document.createElement('button'); yt.id = 'yt'; $('hall').before(yt); snd.id = 'snd'; $('write').before(snd);
+  const pp = document.createElement('button'); pp.id = 'pp'; pp.className = 'ico'; pp.hidden = true; pp.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path class="go" d="M7 4.5v15l12.5-7.5z"/><path class="stop" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>'; $('nw').before(pp);
+  const showPlay = () => { pp.hidden = !open || !nowAt || !nowAt.c; const on = chorus.playing && chorus.item === nowAt; pp.classList.toggle('on', on); pp.setAttribute('aria-label', on ? 'Pause the preview' : 'Play the preview'); };
+  const toggle = it => { rest = .4; chorus.toggle(it); }; pp.addEventListener('click', () => toggle(nowAt));
   snd.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="yes" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="no" d="M17 9.5l5 5M22 9.5l-5 5"/></svg>';
   let sound = true, open = false, rest = 0, corner = V(); try { sound = localStorage.getItem('sound') !== 'off'; } catch (e) {}
   const roomy = () => portrait ? H >= 634 : H > 480, quiet = () => { chorus.hush(); if (rest >= .4) rest = -1; };
-  chorus.init(yt, () => { if (chorus.dead) showSound(); if (nowAt) $('na').textContent = chorus.needs ? 'Tap the video to play it' : nowAt.a; $('na').classList.toggle('ask', chorus.needs); }); chorus.mute(!sound);
+  chorus.init(yt, () => { if (chorus.dead) showSound(); if (nowAt) $('na').textContent = chorus.needs ? 'Tap the video to play it' : nowAt.a; $('na').classList.toggle('ask', chorus.needs); showPlay(); }); chorus.mute(!sound);
   function showSound() {
     snd.classList.toggle('on', sound); snd.setAttribute('aria-pressed', sound); snd.setAttribute('aria-label', 'Sound of the clips'); snd.title = sound ? 'Turn the sound off' : 'Turn the sound on'; const able = !chorus.dead && roomy(); B.classList.toggle('nosound', !able);
-    const now = able && hall.kind === 'strip' && mode === 'hall'; if (now === open) return; open = now; rest = 0; if (!now) { chorus.hush(); yt.className = ''; }
+    const now = able && hall.kind === 'strip' && mode === 'hall'; if (now === open) return; open = now; rest = 0; if (!now) { chorus.hush(); yt.className = ''; } showPlay();
   }
   snd.addEventListener('click', () => { sound = !sound; try { localStorage.setItem('sound', sound ? 'on' : 'off'); } catch (e) {} chorus.mute(!sound); showSound(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) quiet(); }); $('nw').addEventListener('click', quiet);
@@ -189,7 +192,7 @@ function start() {
   });
   // What is under the mouse is looked up at most once per frame.
   function hover() { const h = hit(hoverAt); hoverAt = null; if (h === hovered) return; hovered = h; cv.classList.toggle('hit', !!h); if (mode === 'room') for (const n in dots) dots[n].classList.toggle('hot', n === h); else hall.items.forEach(i => { i.hover = i === h; }); }
-  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; ST = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)).s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') { if (hall.kind !== 'strip') select(h && h !== sel ? h : null); else if (h) { if (open && h === nowAt && Math.abs(ST - h.s) < .1) { rest = .4; chorus.play(h); } slide(h); } } } } if (!pts.size) drag = null; };
+  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; ST = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)).s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') { if (hall.kind !== 'strip') select(h && h !== sel ? h : null); else if (h) { if (open && h === nowAt && Math.abs(ST - h.s) < .1) toggle(h); slide(h); } } } } if (!pts.size) drag = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY * (e.deltaMode ? 30 : 1); if (mode === 'room') { zoom = clamp(zoom + d * .0006, .5, 1.15); if (zoom <= .51) dive('top'); } else if (mode === 'hall') { if (sel) select(null); untip(); ST = clamp(ST + (d + e.deltaX) * (hall.kind === 'strip' ? .018 : .03), 0, hall.END); settle = .35; } }, { passive: false });
   addEventListener('keydown', e => {
