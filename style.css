@@ -122,9 +122,9 @@ body.flat{overflow:auto}body.flat #gl,body.flat #dots,body.flat #enter,body.flat
  body.strip #tip{position:absolute;left:50%;bottom:106px;transform:translateX(-50%);margin:0}body.strip #tip[hidden]{display:none}
 }
 /* Who did what: only on the works that have it. The buttons below or beside it never move */
-.credit{color:#e0bf72;font-size:14px;line-height:1.35}#now .credit:empty,#clip .credit:empty{display:none}
+.credit{color:#e0bf72;font-size:14px;line-height:1.35}.credit i{font-style:normal;font-size:.82em;color:var(--soft)}#now .credit:empty,#clip .credit:empty{display:none}
 @media(max-width:760px),(max-aspect-ratio:1/1){
- .credit{font-size:clamp(11.5px,3.3vw,14px);white-space:nowrap}
+ .credit{font-size:clamp(10.5px,3.25vw,14px);white-space:nowrap}
  body.strip #now{padding:8px 10px 9px;gap:7px}body.strip #now>div{gap:1px}body.strip #hall{bottom:16px;gap:8px}
 }
 /* Picture buttons. The page's own words stay hidden until main.js swaps them for a picture */

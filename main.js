@@ -30,10 +30,10 @@ icon(document.querySelector('#p-award .btn'), 'youtube', 'Watch Daydi shamol on 
 { const aw = document.querySelector('#intro .aw'); aw.textContent = aw.textContent.replace('5 billion+', '5\u00a0billion+').replace('YouTube views', 'YouTube\u00a0views').replace(' ·', '\u00a0·'); }
 document.querySelectorAll('#p-contact .line').forEach(a => { const b = a.querySelector('b'), n = b.textContent; b.innerHTML = ICON[{ Telegram: 'telegram', Email: 'mail', Instagram: 'instagram' }[n]]; a.setAttribute('aria-label', `${n}: ${a.textContent.trim()}`); });
 
-// Works made together with someone: "with" in data.js lists [what they did, their name]. The other works show no such line.
-const credited = new Map([...CLIPS, ...CONCERTS, ...DIRECTED].filter(c => c.with).map(c => [c.id, ['Edit: Azam Botirov', ...c.with.map(([did, who]) => `${did}: ${who}`)].join(' · ')]));
+// Works made together with someone: "with" in data.js lists [what they did, their name, a small note if any]. The other works show no such line.
+const credited = new Map([...CLIPS, ...CONCERTS, ...DIRECTED].filter(c => c.with).map(c => [c.id, ['Edit: Azam Botirov', ...c.with.map(([did, who, note]) => `${did}: ${esc(who)}${note ? ` <i>${esc(note)}</i>` : ''}`.replace('&', '&amp;'))].join(' · ')]));
 const credits = {}; for (const id of ['na', 'ca']) { const e = credits[id] = document.createElement('small'); e.className = 'credit'; $(id).after(e); }
-const showCredit = (id, it) => { credits[id].textContent = credited.get(it.id) || ''; };
+const showCredit = (id, it) => { credits[id].innerHTML = credited.get(it.id) || ''; };
 
 // Lists in the panels work even without 3D
 const works = [...CLIPS.map(c => ({ t: c.t, d: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id })), { t: 'Daydi shamol', d: 'My first film · Editor and colorist', id: 'CiZ2JErUS4Q' }, ...CONCERTS, ...DIRECTED.map(c => ({ ...c, d: `Directed · ${c.d}` }))];
