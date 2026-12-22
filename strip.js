@@ -1,0 +1,69 @@
+// The simple timeline: works stand in one row, the visitor moves left and right, and the one at the playhead is big.
+// Has the same shape as the corridor (items, sections, update, cam), so main.js can swap one for the other.
+function buildStrip() {
+  const scene = new THREE.Scene(), BG = '#0b0a0c'; scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(BG, 16, 38);
+  const items = [], sections = [], D = 4.3; let s = 0;
+  const section = (key, name, sub) => { sections.push({ key, name, sub, s }); };
+  const put = o => { items.push({ ...o, s, k: 1, side: items.length % 2 ? 1 : -1, sec: sections[sections.length - 1].key }); s += D; };
+  section('top', 'Most viewed', 'My top 5 music videos'); CLIPS.slice(0, 5).forEach((c, i) => put({ t: c.t, a: `${c.a} · ${c.v} views`, id: c.id, n: i + 1, top: true }));
+  section('films', 'Films', 'Oltin Humo 2025, Best Film Editing'); put({ t: 'Daydi shamol', a: 'Feature film · Editor and colorist', id: 'CiZ2JErUS4Q' }); put({ t: 'Musiqa bu sevgi', a: 'Feature film · Editor · Coming soon' });
+  section('clips', 'Music videos', '5 billion+ combined YouTube views'); CLIPS.slice(5).forEach((c, i) => put({ t: c.t, a: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id, n: i + 6 }));
+  section('concerts', 'Concert films', 'Full live shows'); CONCERTS.forEach(c => put({ t: c.t, a: c.d, id: c.id }));
+  section('directed', 'Directed', 'Music videos I directed'); DIRECTED.forEach(c => put({ t: c.t, a: c.d, id: c.id }));
+  const END = items[items.length - 1].s;
+  const color = { top: '#a8324a', films: '#b08a3c', clips: '#7a1e2e', concerts: '#55555c', directed: '#2f5a61' };
+  const basic = (c, more = {}) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, ...more });
+
+  // Works
+  const geo = new THREE.PlaneGeometry(CARD_W, CARD_H);
+  items.forEach(it => {
+    const g = it.g = new THREE.Group(); g.position.x = it.s; scene.add(g);
+    it.m = new THREE.Mesh(geo, basic('#2a1218')); it.r = new THREE.Mesh(geo, basic('#0a0506', { side: THREE.DoubleSide })); it.r.scale.y = -1; it.m.userData.item = it; it.lit = .4; g.add(it.m, it.r);
+  });
+
+  // The edit track in front of them, lying like a desk
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(END + 160, 60).rotateX(-Math.PI / 2), basic('#121114', { transparent: true, opacity: .87, depthWrite: false })); floor.position.set(END / 2, 0, 27); floor.renderOrder = 1; scene.add(floor);
+  const flat = (w, d) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), M = new THREE.Matrix4(), C = new THREE.Color();
+  const many = (g, list, mat) => { const m = new THREE.InstancedMesh(g, mat, list.length); list.forEach(([x, z, w, c], i) => { M.makeScale(w, 1, 1); M.setPosition(x, .03, z); m.setMatrixAt(i, M); m.setColorAt(i, C.set(c)); }); m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return m; };
+  many(flat(1, 1), items.map(it => [it.s, 2.7, D - .25, color[it.sec]]), basic('#ffffff', { transparent: true, opacity: .95, depthWrite: false }));
+  many(flat(1, .16), items.map(it => [it.s, 2.28, D - .25, '#ffffff']), basic('#ffffff', { transparent: true, opacity: .18, depthWrite: false }));
+  const ticks = []; for (let x = -30; x < END + 30; x += D / 8) ticks.push([x, 1.75, .04, '#8c8c92']); many(flat(1, .35), ticks, basic('#ffffff', { transparent: true, opacity: .7, depthWrite: false }));
+
+  // Audio under the picture track
+  const NB = 170, bars = new THREE.InstancedMesh(new THREE.BoxGeometry(.12, 1, .12), basic('#ffffff'), NB); bars.frustumCulled = false; scene.add(bars);
+  const hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); }, hot = new THREE.Color('#e0405f'), cold = new THREE.Color('#4d1a27');
+
+  // Playhead: fixed in the middle, the timeline moves under it
+  const play = new THREE.Group(), red = basic('#ff4a6a', { fog: false }); scene.add(play);
+  const line = new THREE.Mesh(new THREE.BoxGeometry(.06, .05, 5), red); line.position.set(0, .06, 3.9); const head = new THREE.Mesh(new THREE.ConeGeometry(.26, .4, 3).rotateX(Math.PI / 2 * 3), red); head.position.set(0, .1, 1.5); head.rotation.y = Math.PI; play.add(line, head);
+  const glow = glowTex(), halo = new THREE.Mesh(new THREE.PlaneGeometry(22, 15), basic('#8a2238', { map: glow, transparent: true, opacity: .5, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); halo.position.set(0, 2.6, -3); play.add(halo);
+
+  const soft = v => Math.max(-1, Math.min(1, v));
+
+  return {
+    scene, items, sections, END, pick: items.map(i => i.m), kind: 'strip', lead: .5, leadItem: 2.1, miniOff: 0,
+    toSection: q => q.s, toItem: it => it.s, fov: () => 40,
+    nearest: S => items.reduce((a, b) => Math.abs(b.s - S) < Math.abs(a.s - S) ? b : a),
+    unitsPerPx: 0, portrait: false,
+    layout(portrait) { this.portrait = portrait; },
+    cam(S, sel, cam, V, mx, my) {
+      const t = Math.tan(cam.fov * Math.PI / 360), d = this.portrait ? Math.max(3.6 / (t * cam.aspect), 12) + 1.2 : Math.max(12.6 / (t * cam.aspect), 15);
+      // A wide screen always fits five works, centred in the space between the menu and the controls.
+      const y = this.portrait ? 1.1 : 2.4 - 110 * t * d / innerHeight; scene.fog.near = d + 2; scene.fog.far = d + 24;
+      this.unitsPerPx = 2 * t * cam.aspect * (d - 1) / innerWidth;
+      return [V(S + mx * .5, y + 1.7 - my * .3, d), V(S, y, 0)];
+    },
+    update(t, S, speed, still) {
+      const loud = sound.level(), base = Math.floor(S / .3) - NB / 2;
+      for (let i = 0; i < NB; i++) { const n = base + i, x = n * .3, d = x - S, near = Math.exp(-d * d / 6); let h = .08 + .42 * hash(n) * (.35 + .65 * Math.abs(Math.sin(n * .13))); if (!still) h *= 1 + near * (.4 + .4 * Math.sin(t * 7 + n * 1.7)); h *= 1 + loud * (.4 + near); M.makeScale(1, h, 1); M.setPosition(x, h / 2 + .02, 3.95); bars.setMatrixAt(i, M); bars.setColorAt(i, C.copy(cold).lerp(hot, near)); }
+      bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true; play.position.x = S;
+      for (const it of items) {
+        const d = it.s - S, a = Math.abs(d); it.g.visible = a < 30; if (a < 24) want(it); else if (a > 45) drop(it); if (!it.g.visible) continue;
+        const u = d / D, au = Math.abs(u), f = Math.exp(-(u * u) * 1.9), k = .92 + f * .36, y = CARD_H * k / 2 + .3;
+        it.m.scale.setScalar(k); it.r.scale.set(k, -k, 1); it.m.position.y = y; it.r.position.y = -y; it.g.position.z = f * 1.1 - .4; it.g.rotation.y = -soft(u) * .6;
+        it.g.position.x = it.s + Math.sign(u) * (au < 1 ? au * 1.2 : 1.2 + Math.min(1, au - 1) * .55); // room for the big one
+        const lit = Math.max(.62 + .38 * f - Math.max(0, au - 2.1) * .6, it.hover ? .85 : 0); it.lit += (lit - it.lit) * .2; if (it.tex) { it.m.material.color.setScalar(it.lit); it.r.material.color.setScalar(it.lit * .28); }
+      }
+    }
+  };
+}
