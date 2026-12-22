@@ -63,6 +63,7 @@ const CLIPS = [
   {"t":"Umr yo’ldoshim","a":"Elyor Meliboyev","y":"2026","v":"5M","id":"1ULyp-4kI3c"},
   {"t":"Bayjansky","a":"Asl Wayne","y":"2026","v":"4.8M","id":"fy2DoCtAOdw"},
   {"t":"Oq libos","a":"Shohruhxon","y":"","v":"4.7M","id":"vsSI5ortm-E"},
+  {"t":"Ol sezim","a":"Nurbullin","y":"","v":"4.2M","id":"I_EAHGFJxBY"},
   {"t":"Yog’ganda qor","a":"Ummon","y":"2026","v":"4M","id":"ua4HIcMnIqA"},
   {"t":"Biza Urganchdan (with Salay B & Chab)","a":"Noumo","y":"2026","v":"3.7M","id":"YysNKNp_tOk"},
   {"t":"Qo’rqmaydiganlar","a":"Ozoda","y":"2026","v":"3.5M","id":"Tmgw0wzzaNE"},

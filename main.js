@@ -88,14 +88,41 @@ function start() {
   const slide = it => { untip(); ST = it.s; settle = 0; };
   const shift = d => { const l = hall.items, i = l.indexOf(hall.nearest(ST)); slide(l[clamp(i + d, 0, l.length - 1)]); };
   let nowAt = null;
-  function showNow() { const it = hall.nearest(S); if (it === nowAt) return; nowAt = it; $('nt').textContent = it.t; $('na').textContent = it.a; $('nw').hidden = !it.id; if (it.id) $('nw').href = 'https://youtu.be/' + it.id; }
+  function showNow() { const it = hall.nearest(S); if (it === nowAt) return; nowAt = it; $('nt').textContent = it.t; $('na').textContent = it.a; $('nw').hidden = !it.id; if (it.id) $('nw').href = 'https://youtu.be/' + it.id; markFolks(); }
   $('nl').addEventListener('click', () => shift(-1)); $('nr').addEventListener('click', () => shift(1));
+  // --- artists: a small row under the works. A tap brings up that artist's works and moves the timeline to the first of them.
+  const folks = document.createElement('div'); folks.id = 'folks'; folks.setAttribute('role', 'group'); folks.setAttribute('aria-label', 'Find an artist'); $('now').after(folks);
+  let groups = null, group = null;
+  function findGroups() {
+    const word = t => ` ${norm(t).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `, names = [...new Set(CLIPS.map(c => c.a.split(' ft. ')[0]))];
+    // Duets count for both artists, so the title and the line under it are searched as well.
+    return names.map(name => ({ name, list: hall.items.filter(it => word(it.t + ' ' + it.a).includes(word(name))) })).sort((a, b) => b.list.length - a.list.length);
+  }
+  function showFolks() {
+    folks.classList.toggle('open', !!group); folks.innerHTML = group ? `<button class="who" aria-label="All artists"><span aria-hidden="true">‹</span>${esc(group.name)}</button>` + group.list.map((it, i) => `<button class="pic" data-i="${i}" aria-label="${esc(it.t)}" title="${esc(it.t)}"><img src="thumbs/${it.id}.jpg" alt="" width="80" height="45"></button>`).join('')
+      : groups.map((g, i) => `<button data-g="${i}">${esc(g.name)} <i>${g.list.length}</i></button>`).join('');
+    markFolks();
+  }
+  function markFolks() { if (!groups || !nowAt) return; [...folks.children].forEach(b => { const on = group ? group.list[b.dataset.i] === nowAt : groups[b.dataset.g].list.includes(nowAt); b.classList.toggle('on', on); if (on && group) { const w = folks.firstChild.offsetWidth + 24, x = b.offsetLeft - folks.scrollLeft; if (x < w || x > folks.clientWidth - 110) folks.scrollTo({ left: b.offsetLeft - w, behavior: still ? 'auto' : 'smooth' }); } }); }
+  let folksAt = 0, pull = null;
+  folks.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || pull?.moved) return;
+    if (b.dataset.g) { folksAt = folks.scrollLeft; group = groups[b.dataset.g]; showFolks(); folks.scrollLeft = 0; slide(group.list[0]); folks.firstChild.focus({ preventScroll: true }); }
+    else if (b.dataset.i) slide(group.list[b.dataset.i]);
+    else { const i = groups.indexOf(group); group = null; showFolks(); folks.scrollLeft = folksAt; folks.children[i].focus({ preventScroll: true }); }
+  });
+  // With a mouse the row moves by wheel or by dragging it
+  folks.addEventListener('wheel', e => { e.preventDefault(); folks.scrollLeft += (e.deltaY + e.deltaX) * (e.deltaMode ? 30 : 1); }, { passive: false });
+  folks.addEventListener('pointerdown', e => { pull = e.pointerType === 'mouse' ? { x: e.clientX, left: folks.scrollLeft, moved: false } : null; });
+  addEventListener('pointermove', e => { if (!pull || !e.buttons) return; const d = e.clientX - pull.x; if (Math.abs(d) > 5) pull.moved = true; if (pull.moved) folks.scrollLeft = pull.left - d; });
+  folks.addEventListener('dragstart', e => e.preventDefault());
+
   function setHall(k) {
     const sec = hall && mode === 'hall' ? secNow() : null; select(null); hall = halls[k] ||= (k === 'strip' ? buildStrip : buildCorridor)();
     B.classList.toggle('strip', k === 'strip'); $('style').textContent = k === 'strip' ? 'Fly-through view' : 'Simple view'; $('now').hidden = k !== 'strip'; nowAt = null; miniAt = -1; look = lookT = 0; snapH = true; lastSec = '';
     $('tip').textContent = k === 'strip' ? 'Swipe or scroll left and right.' : 'Swipe or scroll to move along the timeline. Tap a frame to open it.';
     SV = 0; if (sec) S = ST = clamp(hall.toSection(hall.sections.find(q => q.key === sec) || hall.sections[hall.sections.length - 1]), 0, hall.END);
-    if (room) resize();
+    if (k === 'strip') { if (!groups) { groups = findGroups(); showFolks(); } } if (room) resize();
   }
   $('style').addEventListener('click', () => { if (mode === 'hall') { panel(null); setHall(hall.kind === 'strip' ? 'corridor' : 'strip'); } });
 

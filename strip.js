@@ -53,7 +53,7 @@ function buildStrip() {
     cam(S, sel, cam, V, mx, my) {
       const t = Math.tan(cam.fov * Math.PI / 360), d = this.portrait ? 6.85 / (t * cam.aspect) : Math.max(12.6 / (t * cam.aspect), 15);
       // A wide screen always fits five works, centred in the space between the menu and the controls.
-      const upp = 2 * t * d / innerHeight, y = this.portrait ? 2.8 - (innerHeight / 2 - (innerHeight - 172) / 2) * upp : innerHeight <= 480 ? 2.5 : 2.4 - 110 * t * d / innerHeight; scene.fog.near = d + 2; scene.fog.far = d + 24;
+      const upp = 2 * t * d / innerHeight, y = this.portrait ? 2.8 - (innerHeight / 2 - (innerHeight - 226) / 2) * upp : innerHeight <= 480 ? 1.9 : 2.4 - 134 * t * d / innerHeight; scene.fog.near = d + 2; scene.fog.far = d + 24;
       const x = S + (gapL(S) - gapR(S)) * (this.portrait ? 1.7 : D + .02);
       this.unitsPerPx = this.portrait ? D / 80 : 2 * t * cam.aspect * (d - 1) / innerWidth;
       return [V(x + mx * .5, y + (this.portrait ? 5 : 1.7) - my * .3, d), V(x, y, 0)];

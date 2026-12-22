@@ -45,6 +45,13 @@ body.busy #hall,body.clip #hall{opacity:0;pointer-events:none;visibility:hidden}
 #style{position:fixed;z-index:3;right:max(3vw,16px);top:76px;min-height:42px;font-size:14px;padding:0 16px}
 body.in-room #style,body.busy #style,body.panel #style,body.clip #style{visibility:hidden}
 body.strip #tip{margin-bottom:4px}
+/* Artists: one low row that scrolls sideways */
+#folks{display:none;position:relative;gap:8px;align-items:center;height:46px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;user-select:none;-webkit-mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 28px),#0000);mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 28px),#0000);padding:0 28px 0 14px;margin:0 -14px}
+#folks::-webkit-scrollbar{display:none}body.strip #folks{display:flex}
+#folks button{flex:none;height:44px;padding:0 13px;border-radius:999px;background:#2a2a2f;color:var(--soft);font-size:14px;white-space:nowrap}
+#folks button:not(.pic){border-radius:17px;clip-path:inset(5px 0 round 17px)}#folks i{font-style:normal;color:#df8294;margin-left:3px}#folks button:hover{color:#fff}
+#folks button.on:not(.pic),#folks .who{background:var(--acc);color:#fff}#folks button.on i{color:#fff}#folks .who{font-weight:600;position:sticky;left:0;z-index:1}#folks .who span{margin-right:7px;font-size:18px;line-height:1}
+#folks .pic{height:45px;padding:0;border-radius:8px;overflow:hidden;opacity:.72;border:2px solid transparent;background:#1d1d20}#folks .pic img{display:block;width:73px;height:41px;object-fit:cover}#folks .pic:hover{opacity:1}#folks .pic.on{opacity:1;border-color:var(--bur)}
 #where{display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;text-shadow:0 1px 8px #000}
 #sec{font-size:22px;white-space:nowrap}#pos{color:var(--soft);font-size:14px}
 #scrub{position:relative;height:46px;background:#0b0b0cd0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -97,6 +104,7 @@ body.flat{overflow:auto}body.flat #gl,body.flat #dots,body.flat #enter,body.flat
  body.strip #back{order:-1}body.strip #hall .btn{padding:0 14px;font-size:14px;white-space:nowrap;min-height:42px}
  body.strip #now{flex:1 1 0;width:auto;min-width:0;flex-wrap:nowrap;gap:10px;padding:6px 10px}body.strip #now>div{flex:1 1 0;order:0;min-width:0;text-align:left}body.strip #now .btn{flex:none}
  #nt,#na{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nt{font-size:16px}#na{font-size:13px}
- body.strip #tip{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);margin:0}body.strip #tip[hidden]{display:none}
+ body.strip #folks{position:absolute;left:0;right:0;bottom:58px}
+ body.strip #tip{position:absolute;left:50%;bottom:106px;transform:translateX(-50%);margin:0}body.strip #tip[hidden]{display:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
