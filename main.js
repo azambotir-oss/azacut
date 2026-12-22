@@ -70,7 +70,7 @@ function start() {
     else dive(n);
   }
   // The first time inside the timeline, say how to move.
-  let told = false; function tip() { if (told) return; told = true; $('tip').hidden = false; }
+  let told = false; function tip() { if (told) return; told = true; $('tip').hidden = false; setTimeout(untip, 6000); }
   const untip = () => { $('tip').hidden = true; };
   mark = () => {
     const cur = openPanel && openPanel !== 'list' ? openPanel : mode === 'room' ? 'room' : secNow();
@@ -99,7 +99,7 @@ function start() {
   function showSound() {
     snd.classList.toggle('on', sound); snd.setAttribute('aria-pressed', sound); snd.setAttribute('aria-label', 'Sound of the clips'); snd.title = sound ? 'Turn the sound off' : 'Turn the sound on'; B.classList.toggle('nosound', chorus.dead);
     const now = sound && !chorus.dead && roomy.matches && hall.kind === 'strip' && mode === 'hall'; if (now === open) return; open = now; rest = 0; if (!now) chorus.leave();
-    B.classList.toggle('snd', now); lift = now && portrait ? Math.max(0, (H - 226 - 112 - $('now').getBoundingClientRect().top) / 2) : 0; miniBase = null; miniAt = -1;
+    B.classList.toggle('snd', now); lift = now && portrait ? (H - 226 - 112 - folks.getBoundingClientRect().top) / 2 : 0; miniBase = null; miniAt = -1;
   }
   snd.addEventListener('click', () => { sound = !sound; try { localStorage.setItem('sound', sound ? 'on' : 'off'); } catch (e) {} showSound(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { chorus.hush(); if (rest >= .4) rest = -1; } }); $('nw').addEventListener('click', () => { chorus.hush(); rest = -1; });
@@ -214,7 +214,7 @@ function start() {
     const c = $('mini'), g = c.getContext('2d'), x = 2 + S / hall.END * (c.width - 4); g.clearRect(0, 0, c.width, c.height); g.drawImage(miniBase, 0, 0); g.fillStyle = '#ff4a6a'; g.fillRect(x - 1.5, 0, 3, c.height); g.beginPath(); g.moveTo(x - 9, 0); g.lineTo(x + 9, 0); g.lineTo(x, 13); g.fill();
     if (document.activeElement !== $('range')) $('range').value = S / hall.END * 1000;
     const k = secNow(), q = hall.sections.find(a => a.key === k), n = hall.items.filter(i => i.sec === k && i.s < S + hall.leadItem).pop()?.n;
-    const says = q.name + (n || ''); if (says !== hudSays) { hudSays = says; $('sec').textContent = q.name; $('pos').textContent = n ? `${n} of ${CLIPS.length}` : q.sub; } if (k !== lastSec) { lastSec = k; if (mode === 'hall') mark(); }
+    const says = q.name + (n || ''); if (says !== hudSays) { hudSays = says; $('sec').textContent = q.name; $('pos').classList.toggle('n', !!n); $('pos').textContent = n ? `${n} of ${CLIPS.length}` : q.sub; } if (k !== lastSec) { lastSec = k; if (mode === 'hall') mark(); }
   }
 
   // --- cameras
