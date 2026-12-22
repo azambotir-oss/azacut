@@ -74,11 +74,12 @@ function buildStudio(renderer) {
   add(bend(new THREE.BoxGeometry(SW * .3, SH * .5, .22, 20, 1, 1)), metal, 0, 0, -.22, mon);
   const ui = makeWide();
   const screenM = new THREE.ShaderMaterial({
-    uniforms: { ui: { value: ui.tex }, hall: { value: null }, mixv: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, on: { value: 0 }, time: { value: 0 } },
+    uniforms: { ...ui.uniforms, hall: { value: null }, mixv: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, on: { value: 0 }, time: { value: 0 } },
     vertexShader: 'varying vec2 u;varying vec3 n;varying vec3 v;void main(){u=uv;n=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(position,1.);v=-p.xyz;gl_Position=projectionMatrix*p;}',
-    fragmentShader: `uniform sampler2D ui,hall;uniform float mixv,on;uniform vec2 res;varying vec2 u;varying vec3 n;varying vec3 v;
+    fragmentShader: `uniform sampler2D hall;uniform float mixv,on;uniform vec2 res;varying vec2 u;varying vec3 n;varying vec3 v;
+      ${ui.glsl}
       void main(){ float f=pow(1.-max(dot(normalize(n),normalize(v)),0.),3.); vec3 off=vec3(.010,.010,.012)+vec3(.05,.045,.04)*smoothstep(.2,1.,u.y)*.35+f*.12;
-        gl_FragColor=vec4(off+texture2D(ui,u).rgb*1.3*on,1.);
+        gl_FragColor=vec4(off+editor(u)*1.3*on,1.);
         #include <tonemapping_fragment>
         gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(hall,gl_FragCoord.xy/res).rgb,mixv);
         #include <colorspace_fragment>
@@ -191,8 +192,8 @@ function buildStudio(renderer) {
       scrL.intensity = on * (9 + 6 * (1 - day));
       const beat = 1 + sound.level() * .035; speakers.forEach(s => s.scale.set(1, 1, beat));
       if (!still) rgbT.offset.x = -t * .04;
-      if (typing > 0) { typing -= dt; kl.forEach(k => { k.d = typing > .3 && Math.random() < .03 ? 1 : k.d * .8; }); setKeys(); }
-      if (!still) { for (let i = 0; i < N; i++) { dp[i * 3] += Math.sin(t * .3 + i) * .0016; dp[i * 3 + 1] += .0018 + Math.sin(i) * .001; if (dp[i * 3 + 1] > 9) dp[i * 3 + 1] = 0; } dg.attributes.position.needsUpdate = true; }
+      if (typing > 0) { typing -= dt; const fall = Math.pow(.8, dt * 60); kl.forEach(k => { k.d = typing > .3 && Math.random() < 1.8 * dt ? 1 : k.d * fall; }); setKeys(); }
+      if (!still) { const q = dt * 60; for (let i = 0; i < N; i++) { dp[i * 3] += Math.sin(t * .3 + i) * .0016 * q; dp[i * 3 + 1] += (.0018 + Math.sin(i) * .001) * q; if (dp[i * 3 + 1] > 9) dp[i * 3 + 1] = 0; } dg.attributes.position.needsUpdate = true; }
     }
   };
 }
@@ -303,34 +304,20 @@ function buildMouse() {
 
 // The ultrawide picture: media pool, two viewers, inspector and a running timeline.
 function makeWide() {
-  const W = 2048, H = 588, tex = canvasTex(W, H, g => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }), g = tex.g; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
-  let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
-  const blue = ['#3f6fb5', '#4b7fc4', '#35609f', '#a8324a', '#5a86c8', '#6a1528'];
-  const tracks = [0, 1, 2, 3].map(r => { const a = []; let x = r * 50; while (x < 4200) { const w = 40 + rnd() * 130; if (r === 0 || rnd() < .5 - r * .07) a.push([x, w - 3, blue[rnd() * 6 | 0]]); x += w; } return a; });
-  const wave = Array.from({ length: 600 }, (_, i) => (.25 + .75 * Math.abs(Math.sin(i * .11))) * (.35 + rnd() * .65));
-  const shots = []; CLIPS.slice(0, 10).forEach((c, i) => loadImg(`thumbs/${c.id}.jpg`).then(im => { shots[i] = im; }).catch(() => {}));
-  let clock = 0, last = -1, phase = 'off'; const text = (t, x, y, f, c, al = 'left') => { g.font = f; g.fillStyle = c; g.textAlign = al; g.fillText(t, x, y); }, I = n => `600 ${n}px Inter, sans-serif`;
-  function editor() {
-    g.fillStyle = '#26252e'; g.fillRect(0, 0, W, H); g.fillStyle = '#1d1c24'; g.fillRect(0, 0, W, 34); g.fillRect(0, H - 40, W, 40); g.fillRect(0, 318, W, 24);
-    text('AZACUTS', 18, 24, `800 19px ${FONT}`, '#e6e1e2'); ['Media', 'Effects', 'Index', 'Sound'].forEach((t, i) => text(t, 146 + i * 84, 23, I(15), '#a19eac')); text('Azam Botirov portfolio', W / 2, 23, I(16), '#d5d2de', 'center');
-    // media pool
-    ['Clips', 'Films', 'Concerts', 'Directed'].forEach((t, i) => text(t, 18, 70 + i * 30, I(15), i ? '#8e8b9a' : '#fff'));
-    for (let i = 0; i < 10; i++) { const x = 118 + (i % 5) * 122, y = 50 + (i / 5 | 0) * 88; g.fillStyle = '#17161c'; g.fillRect(x, y, 112, 63); if (shots[i]) g.drawImage(shots[i], x, y, 112, 63); text(CLIPS[i].t.slice(0, 13), x, y + 78, I(12), '#a19eac'); }
-    // two viewers
-    const c = clock / 1.7 | 0, view = (i, x, zoom) => { g.fillStyle = '#0c0c0f'; g.fillRect(x, 44, 474, 266); const im = shots[i % 10]; if (im) { const k = 1 + (zoom ? clock / 1.7 % 1 * .05 : 0), w = 473 * k, h = 266 * k; g.save(); g.beginPath(); g.rect(x, 44, 474, 266); g.clip(); g.drawImage(im, x + 237 - w / 2, 177 - h / 2, w, h); g.restore(); } };
-    view(c + 1, 748); view(c, 1238, true);
-    text('Inspector', 1738, 66, I(16), '#e6e1e2'); ['Transform', 'Cropping', 'Dynamic zoom', 'Composite', 'Speed change', 'Stabilisation'].forEach((t, i) => { g.fillStyle = '#a8324a'; g.beginPath(); g.arc(1744, 95 + i * 36, 4, 0, 7); g.fill(); text(t, 1760, 100 + i * 36, I(14), '#a19eac'); g.fillStyle = '#17161c'; g.fillRect(1890, 85 + i * 36, 140, 20); g.fillStyle = '#5c5872'; g.fillRect(1890, 85 + i * 36, 40 + (i * 37) % 90, 20); });
-    // timeline
-    const T = clock * 24 | 0, p2 = n => String(n).padStart(2, '0'); text(`00:${p2((T / 1440 | 0) % 60)}:${p2((T / 24 | 0) % 60)}:${p2(T % 24)}`, 18, 336, '600 18px ui-monospace, Menlo, Consolas, monospace', '#fff');
-    const x0 = 150, off = clock * 52 % 2000, y0 = 350; ['V4', 'V3', 'V2', 'V1', 'A1'].forEach((t, i) => { g.fillStyle = '#1d1c24'; g.fillRect(0, y0 + i * 31, x0 - 6, 28); text(t, 18, y0 + 20 + i * 31, I(14), '#a19eac'); g.fillStyle = i < 4 ? '#a8324a' : '#3f9a80'; g.fillRect(56, y0 + 7 + i * 31, 14, 14); });
-    g.save(); g.beginPath(); g.rect(x0, 318, W - x0, H - 358); g.clip(); g.fillStyle = '#3a3946'; for (let x = x0 - off % 160; x < W; x += 160) g.fillRect(x, 322, 1.5, 230);
-    tracks.forEach((a, r) => a.forEach(([x, w, col]) => { const X = x0 + x - off; if (X > W || X + w < x0) return; g.fillStyle = col; g.beginPath(); g.roundRect(X, y0 + (3 - r) * 31, w, 28, 4); g.fill(); g.fillStyle = '#ffffff24'; g.fillRect(X, y0 + (3 - r) * 31, w, 7); }));
-    g.fillStyle = '#2f7d68'; g.fillRect(x0, y0 + 124, W - x0, 62); g.fillStyle = '#bff0de'; for (let i = 0; i < 480; i++) { const h = wave[(i + (off / 4 | 0)) % 600] * 54; g.fillRect(x0 + i * 4, y0 + 155 - h / 2, 2.2, h); }
-    const px = 1024; g.fillStyle = '#ff4a5a'; g.fillRect(px - 1.5, 318, 3, 236); g.beginPath(); g.moveTo(px - 10, 318); g.lineTo(px + 10, 318); g.lineTo(px, 334); g.fill(); g.restore();
-  }
-  return { tex, start() { phase = 'edit'; clock = 0; last = -1; }, update(t, dt) {
-    clock += dt; if (clock - last < 1 / 20) return; last = clock;
-    if (phase === 'edit') editor();
-    tex.needsUpdate = true;
-  } };
+  const W = 2048, H = 588, y0 = 350, x0 = 150, top = 318, period = 2080, I = n => `600 ${n}px Inter, sans-serif`;
+  let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, tracks = editTracks(4, period, 40, 130, r => .5 - r * .07, ['#3f6fb5', '#4b7fc4', '#35609f', '#a8324a', '#5a86c8', '#6a1528'], rnd);
+  return makeEditor({ W, H, hold: 1.7, views: [{ x: 748, y: 44, w: 474, h: 266, next: 1 }, { x: 1238, y: 44, w: 474, h: 266, zoom: true }], play: { x: 1024, y0: top, y1: 554, top: 16, half: 10, color: '#ff4a5a' }, code: { x: 16, y: 319, size: 18, color: '#ffffff', bg: '#1d1c24' },
+    base(g, shots, text) {
+      g.fillStyle = '#26252e'; g.fillRect(0, 0, W, H); g.fillStyle = '#1d1c24'; g.fillRect(0, 0, W, 34); g.fillRect(0, H - 40, W, 40); g.fillRect(0, top, W, 24);
+      text('AZACUTS', 18, 24, `800 19px ${FONT}`, '#e6e1e2'); ['Media', 'Effects', 'Index', 'Sound'].forEach((t, i) => text(t, 146 + i * 84, 23, I(15), '#a19eac')); text('Azam Botirov portfolio', W / 2, 23, I(16), '#d5d2de', 'center');
+      ['Clips', 'Films', 'Concerts', 'Directed'].forEach((t, i) => text(t, 18, 70 + i * 30, I(15), i ? '#8e8b9a' : '#fff'));
+      for (let i = 0; i < 10; i++) { const x = 118 + (i % 5) * 122, y = 50 + (i / 5 | 0) * 88; g.fillStyle = '#17161c'; g.fillRect(x, y, 112, 63); if (shots[i]) g.drawImage(shots[i], x, y, 112, 63); text(CLIPS[i].t.slice(0, 13), x, y + 78, I(12), '#a19eac'); }
+      text('Inspector', 1738, 66, I(16), '#e6e1e2'); ['Transform', 'Cropping', 'Dynamic zoom', 'Composite', 'Speed change', 'Stabilisation'].forEach((t, i) => { g.fillStyle = '#a8324a'; g.beginPath(); g.arc(1744, 95 + i * 36, 4, 0, 7); g.fill(); text(t, 1760, 100 + i * 36, I(14), '#a19eac'); g.fillStyle = '#17161c'; g.fillRect(1890, 85 + i * 36, 140, 20); g.fillStyle = '#5c5872'; g.fillRect(1890, 85 + i * 36, 40 + (i * 37) % 90, 20); });
+      ['V4', 'V3', 'V2', 'V1', 'A1'].forEach((t, i) => { g.fillStyle = '#1d1c24'; g.fillRect(0, y0 + i * 31, x0 - 6, 28); text(t, 18, y0 + 20 + i * 31, I(14), '#a19eac'); g.fillStyle = i < 4 ? '#a8324a' : '#3f9a80'; g.fillRect(56, y0 + 7 + i * 31, 14, 14); });
+    },
+    strip: { x: x0, y: top, w: W - x0, h: H - 40 - top, period, speed: 52, draw(g) {
+      g.translate(0, -top); g.fillStyle = '#26252e'; g.fillRect(0, top, period, H); g.fillStyle = '#1d1c24'; g.fillRect(0, top, period, 24); g.fillStyle = '#3a3946'; for (let x = 0; x < period; x += 160) g.fillRect(x, 322, 1.5, 230);
+      tracks.forEach((a, r) => a.forEach(([x, w, col]) => { const y = y0 + (3 - r) * 31; g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, 28, 4); g.fill(); g.fillStyle = '#ffffff24'; g.fillRect(x, y, w, 7); }));
+      g.fillStyle = '#2f7d68'; g.fillRect(0, y0 + 124, period, 62); g.fillStyle = '#bff0de'; for (let i = 0; i < period / 4; i++) { const h = (.25 + .75 * Math.abs(Math.sin(i * .11))) * (.35 + rnd() * .65) * 54; g.fillRect(i * 4, y0 + 155 - h / 2, 2.2, h); }
+    } } });
 }

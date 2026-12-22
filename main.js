@@ -34,20 +34,20 @@ function start() {
   const camR = new THREE.PerspectiveCamera(35, 1, .1, 120), camH = new THREE.PerspectiveCamera(58, 1, .1, 160);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 });
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = p => p * p * (3 - 2 * p);
-  let W = 1, H = 1, portrait = false, ratio = Math.min(devicePixelRatio || 1, 2);
+  let W = 1, H = 1, portrait = false, ratio = Math.min(devicePixelRatio || 1, 2, Math.max(.8, Math.sqrt(6.5e6 / (innerWidth * innerHeight))));
 
+  function sharpness() { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); const s = renderer.getDrawingBufferSize(new THREE.Vector2()); rt.setSize(s.x, s.y); room.screenM.uniforms.res.value.copy(s); }
   function resize() {
-    W = innerWidth; H = innerHeight; portrait = W / H < .85; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
+    W = innerWidth; H = innerHeight; portrait = W / H < .85;
     camR.aspect = camH.aspect = W / H; camH.fov = hall.fov(portrait); camR.updateProjectionMatrix(); camH.updateProjectionMatrix();
-    const s = renderer.getDrawingBufferSize(new THREE.Vector2()); rt.setSize(s.x, s.y); room.screenM.uniforms.res.value.copy(s);
-    room.layout(portrait); renderer.shadowMap.needsUpdate = true; hall.layout(portrait); mini();
+    sharpness(); room.layout(portrait); renderer.shadowMap.needsUpdate = true; hall.layout(portrait); mini();
   }
 
   // --- state
   let mode = 'room', p = 0, dir = 0;                       // p: 0 in the room, 1 through the screen
   let yaw = 0, pitch = 0, yawT = 0, pitchT = 0, zoom = 1, mx = 0, my = 0;
   let miniBase = null, miniAt = -1, lastSec = '';
-  let S = 0, ST = 0, sel = null, look = 0, lookT = 0;
+  let S = 0, ST = 0, SV = 0, sel = null, look = 0, lookT = 0;
   const posR = V(0, 4.5, 14), tgtR = V(0, 2.4, 0), posH = V(), tgtH = V(); let snapH = true;
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 
@@ -59,7 +59,7 @@ function start() {
     const q = hall.sections.find(x => x.key === sec) || hall.sections[0]; panel(null); select(null);
     const at = clamp(hall.toSection(q), 0, hall.END);
     if (mode === 'hall') { ST = at; if (still) S = at; return; }
-    S = ST = at; snapH = true; mode = 'move'; dir = 1; sound.whoosh(); B.classList.add('busy'); $('hall').hidden = false; if (still) p = .999; mark();
+    S = ST = at; SV = 0; snapH = true; mode = 'move'; dir = 1; sound.whoosh(); B.classList.add('busy'); $('hall').hidden = false; if (still) p = .999; mark();
   }
   function leave() { if (mode !== 'hall') return; panel(null); select(null); mode = 'move'; dir = -1; sound.whoosh(); B.classList.add('busy'); if (still) p = .001; mark(); }
   function go(n) {
@@ -99,7 +99,7 @@ function start() {
     const sec = hall && mode === 'hall' ? secNow() : null; select(null); hall = halls[k] ||= (k === 'strip' ? buildStrip : buildCorridor)();
     B.classList.toggle('strip', k === 'strip'); $('style').textContent = k === 'strip' ? 'Fly-through view' : 'Simple view'; $('now').hidden = k !== 'strip'; nowAt = null; miniAt = -1; look = lookT = 0; snapH = true; lastSec = '';
     $('tip').textContent = k === 'strip' ? 'Swipe or scroll left and right.' : 'Swipe or scroll to move along the timeline. Tap a frame to open it.';
-    if (sec) S = ST = clamp(hall.toSection(hall.sections.find(q => q.key === sec) || hall.sections[hall.sections.length - 1]), 0, hall.END);
+    SV = 0; if (sec) S = ST = clamp(hall.toSection(hall.sections.find(q => q.key === sec) || hall.sections[hall.sections.length - 1]), 0, hall.END);
     if (room) resize();
   }
   $('style').addEventListener('click', () => { if (mode === 'hall') { panel(null); setHall(hall.kind === 'strip' ? 'corridor' : 'strip'); } });
@@ -118,7 +118,7 @@ function start() {
   }
 
   // --- pointer
-  let drag = null, flick = 0, settle = 0; const pts = new Map(); let pinch = 0;
+  let drag = null, flick = 0, settle = 0, hoverAt = null, hovered = null; const pts = new Map(); let pinch = 0;
   const hit = e => {
     ptr.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2);
     if (mode === 'room') { ray.setFromCamera(ptr, camR); const h = ray.intersectObjects(room.pickable, true)[0]; return h && h.object.userData.act; }
@@ -132,14 +132,15 @@ function start() {
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) drag.moved = true; if (!drag.moved) return;
       if (mode === 'room') { yawT = clamp(yawT - dx / W * 2.2, -.75, .75); pitchT = clamp(pitchT + dy / H * 1.2, -.12, .5); }
-      else if (mode === 'hall' && hall.kind === 'strip') { untip(); ST = clamp(ST - dx * hall.unitsPerPx, 0, hall.END); flick = -dx * hall.unitsPerPx; }
+      else if (mode === 'hall' && hall.kind === 'strip') { untip(); ST = clamp(ST - dx * hall.unitsPerPx, 0, hall.END); const ms = Math.max(4, e.timeStamp - (drag.at || e.timeStamp - 16)); drag.at = e.timeStamp; flick += (-dx * hall.unitsPerPx / ms * 1000 - flick) * Math.min(1, ms / 40); }
       else if (mode === 'hall') { if (sel) select(null); if (Math.abs(e.clientX - drag.x0) > 1.3 * Math.abs(e.clientY - drag.y0) && e.pointerType === 'mouse') lookT = clamp(lookT + dx / W * 1.6, -.7, .7); else { untip(); ST = clamp(ST + (dy - (e.pointerType === 'mouse' ? 0 : dx)) * (portrait ? .075 : .06), 0, hall.END); } }
       return;
     }
-    const h = hit(e); cv.classList.toggle('hit', !!h);
-    if (mode === 'room') for (const n in dots) dots[n].classList.toggle('hot', n === h); else hall.items.forEach(i => { i.hover = i === h; });
+    hoverAt = e;
   });
-  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { ST = clamp(ST + flick * 5, 0, hall.END); flick = 0; settle = .05; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') hall.kind === 'strip' ? h && slide(h) : select(h && h !== sel ? h : null); } } if (!pts.size) drag = null; };
+  // What is under the mouse is looked up at most once per frame.
+  function hover() { const h = hit(hoverAt); hoverAt = null; if (h === hovered) return; hovered = h; cv.classList.toggle('hit', !!h); if (mode === 'room') for (const n in dots) dots[n].classList.toggle('hot', n === h); else hall.items.forEach(i => { i.hover = i === h; }); }
+  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; ST = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)).s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') hall.kind === 'strip' ? h && slide(h) : select(h && h !== sel ? h : null); } } if (!pts.size) drag = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY * (e.deltaMode ? 30 : 1); if (mode === 'room') { zoom = clamp(zoom + d * .0006, .5, 1.15); if (zoom <= .51) dive('top'); } else if (mode === 'hall') { if (sel) select(null); untip(); ST = clamp(ST + (d + e.deltaX) * (hall.kind === 'strip' ? .018 : .03), 0, hall.END); settle = .35; } }, { passive: false });
   addEventListener('keydown', e => {
@@ -164,27 +165,31 @@ function start() {
     miniBase = document.createElement('canvas'); miniBase.width = c.width; miniBase.height = c.height; const g = miniBase.getContext('2d'), X = s => clamp(s - hall.miniOff, 0, hall.END) / hall.END * c.width, col = { top: '#d2385a', films: '#c9a24a', clips: '#8a2238', concerts: '#5a5a60', directed: '#2f5a61' };
     hall.items.forEach((it, i) => { g.fillStyle = col[it.sec]; g.globalAlpha = i % 2 ? .75 : 1; const x = X(it.s), n = hall.items[i + 1]; g.fillRect(x, (it.side > 0 ? .5 : .16) * c.height, Math.max(2, Math.min(n ? X(n.s) * 1 - x : 9, 9 / hall.END * c.width) * 1.5), c.height * .3); });
   }
+  let hudSays = '';
   function hud() {
     if (!miniBase || $('mini').width < 5) { mini(); miniAt = -1; } if (!miniBase || Math.abs(S - miniAt) < .02) return; miniAt = S;
     const c = $('mini'), g = c.getContext('2d'), x = 2 + S / hall.END * (c.width - 4); g.clearRect(0, 0, c.width, c.height); g.drawImage(miniBase, 0, 0); g.fillStyle = '#ff4a6a'; g.fillRect(x - 1.5, 0, 3, c.height); g.beginPath(); g.moveTo(x - 9, 0); g.lineTo(x + 9, 0); g.lineTo(x, 13); g.fill();
     if (document.activeElement !== $('range')) $('range').value = S / hall.END * 1000;
     const k = secNow(), q = hall.sections.find(a => a.key === k), n = k === 'clips' ? hall.items.filter(i => i.sec === 'clips' && i.s < S + hall.leadItem).pop()?.n : 0;
-    $('sec').textContent = q.name; $('pos').textContent = n ? `${n} of ${CLIPS.length}` : q.sub; if (k !== lastSec) { lastSec = k; if (mode === 'hall') mark(); }
+    const says = q.name + (n || ''); if (says !== hudSays) { hudSays = says; $('sec').textContent = q.name; $('pos').textContent = n ? `${n} of ${CLIPS.length}` : q.sub; } if (k !== lastSec) { lastSec = k; if (mode === 'hall') mark(); }
   }
 
   // --- cameras
+  // A spring that never overshoots: it starts and stops softly and gives the same motion at 60 and 120 frames a second.
+  const spring = (o, v, goal, w, dt) => { const e = Math.exp(-w * dt); for (const c of ['x', 'y', 'z']) { const x = o[c] - goal[c], q = (v[c] + w * x) * dt; o[c] = goal[c] + (x + q) * e; v[c] = (v[c] - w * q) * e; } };
+  const posV = V(), tgtV = V(); let mxS = 0, myS = 0;
   function roomCam(dt) {
     const t = Math.tan(camR.fov * Math.PI / 360), a = camR.aspect; const w = room.view(portrait); let look = w.look, d = Math.max(w.hh / t, w.hw / (t * a)) * zoom + .3, y = yaw, x = pitch + .13;
     let f = mode === 'room' && room.focus[openPanel]; if (f && f.wide && portrait) f = null;
     if (f) { look = f.at(); d = f.d * (portrait ? 1.7 : 1); const sh = d * t; portrait ? look.y -= sh * ({ award: .36, contact: .5 }[openPanel] || .6) : look.x += sh * a * Math.min(.45, 220 / W); y = f.y; x = f.x; }
-    const goal = V(look.x + Math.sin(y) * Math.cos(x) * d, look.y + Math.sin(x) * d, look.z + Math.cos(y) * Math.cos(x) * d), k = still ? 1 : 1 - Math.exp(-dt * 5); posR.lerp(goal, k); tgtR.lerp(look, k);
+    const goal = V(look.x + Math.sin(y) * Math.cos(x) * d, look.y + Math.sin(x) * d, look.z + Math.cos(y) * Math.cos(x) * d), w2 = drag ? 26 : 7; if (still) { posR.copy(goal); tgtR.copy(look); } else { spring(posR, posV, goal, w2, dt); spring(tgtR, tgtV, look, w2, dt); }
     camR.position.copy(posR); const tg = tgtR.clone();
     if (p > 0) { const e = ease(p), E = room.eye, dz = Math.min(room.fill[0] / t, room.fill[1] / (t * a)) * .82; camR.position.lerp(V(E.x, E.y, E.z + dz), e); tg.lerp(V(E.x, E.y, E.z - .8), Math.min(1, e * 1.6)); room.screenM.uniforms.mixv.value = ease(clamp((p - .3) / .45, 0, 1)); } else room.screenM.uniforms.mixv.value = 0;
     camR.lookAt(tg);
   }
   function hallCam(dt) {
     let pos, tg; const t = Math.tan(camH.fov * Math.PI / 360);
-    if (hall.kind === 'strip') [pos, tg] = hall.cam(S, sel, camH, V, still ? 0 : mx, still ? 0 : my);
+    if (hall.kind === 'strip') [pos, tg] = hall.cam(S, sel, camH, V, still ? 0 : mxS, still ? 0 : myS);
     else if (sel) {
       const g = sel.g, k = sel.k * g.scale.x, w = CARD_W * k, h = CARD_H * k, n = V(0, 0, 1).applyQuaternion(g.quaternion), d = Math.max(w / 2 / (t * camH.aspect) * 1.12, h / 2 / t * (portrait ? 1.2 : 1.6)), c = V(0, (CARD_H * sel.k / 2 + .55), 0).multiplyScalar(g.scale.x).add(g.position);
       const down = portrait ? .12 : .16; tg = c.clone().add(V(0, -d * t * down, 0)); pos = tg.clone().addScaledVector(n, d); pos.y += .05;
@@ -192,27 +197,39 @@ function start() {
       const a = PATH(S), b = PATH(S + 14), hgt = portrait ? 3 : 2.7; pos = V(a.x, a.y + hgt, a.z); tg = V(b.x, b.y + (portrait ? 2.1 : 2.5), b.z);
       const o = look - (still ? 0 : mx * .12); if (o) tg.sub(pos).applyAxisAngle(V(0, 1, 0), o).add(pos); if (!still) pos.y -= my * .25;
     }
-    const k = snapH || still ? 1 : 1 - Math.exp(-dt * (hall.kind === 'strip' ? 16 : sel ? 4.5 : 9)); posH.lerp(pos, k); tgtH.lerp(tg, k); snapH = false; camH.position.copy(posH); camH.lookAt(tgtH);
+    const k = snapH || still || hall.kind === 'strip' ? 1 : 1 - Math.exp(-dt * (sel ? 4.5 : 9)); posH.lerp(pos, k); tgtH.lerp(tg, k); snapH = false; camH.position.copy(posH); camH.lookAt(tgtH);
   }
 
   // --- loop
-  let prev = 0, T = 0, slow = 0;
+  let prev = 0, T = 0, step1 = 1 / 60, warm = 0, n = 0, sum = 0, before = 0, tries = 0;
+  // If a device can't keep up, the picture gets a little less sharp until it moves freely. If that doesn't help, it goes back.
+  function pace(raw) {
+    if (raw > .15 || T < 2.5 || tries > 5 || document.hidden) { n = sum = 0; return; } sum += raw; if (++n < 50) return; const avg = sum / n; n = sum = 0;
+    if (before && avg > before * .93) { ratio /= .82; tries = 9; sharpness(); return; }
+    const low = (devicePixelRatio || 1) >= 2 ? 1 : .7; if (avg > .0195 && ratio > low) { before = avg; ratio = Math.max(low, ratio * .82); tries++; sharpness(); } else before = 0;
+  }
+  // The timeline is made ready while the visitor is still in the room, so the way in has nothing left to load.
+  function ready() {
+    if (mode !== 'room' || T < .5 || warm > 2 || cardLine.length) return;
+    if (!warm) { hall.update(0, S, 0, still, .016); warm = 1; return; }
+    snapH = true; hallCam(.016); if (warm === 1) { renderer.setRenderTarget(rt); renderer.render(hall.scene, camH); renderer.setRenderTarget(null); } else renderer.render(hall.scene, camH); warm++; // the room is drawn over it in the same frame
+  }
   function frame(now) {
-    requestAnimationFrame(frame); const raw = (now - prev) / 1000; prev = now; const dt = clamp(raw, .001, .05); T += dt;
-    if (raw < .2 && T > 3) { slow = slow * .95 + raw * .05; if (slow > .034 && ratio > 1) { ratio = Math.max(1, ratio * .8); slow = .016; resize(); } }
+    requestAnimationFrame(frame); const raw = (now - prev) / 1000; prev = now; step1 += (clamp(raw, .001, .05) - step1) * (raw > .04 ? 1 : .25); const dt = step1; T += dt; pace(raw); // small timer jitter is smoothed out
     if (mode === 'move') {
       p = clamp(p + dir * dt / 2.1, 0, 1);
       if (dir > 0 && p >= 1) { mode = 'hall'; B.classList.remove('in-room', 'busy'); tip(); mark(); }
       if (dir < 0 && p <= 0) { mode = 'room'; B.classList.add('in-room'); B.classList.remove('busy'); $('hall').hidden = true; mark(); }
     }
-    const f = 1 - Math.exp(-dt * 6); yaw += (yawT + (still ? 0 : mx * .07) - yaw) * f; pitch += (pitchT + (still ? 0 : my * .03) - pitch) * f; look += (lookT - look) * f; if (!drag) lookT *= 1 - dt * .8;
+    const f = 1 - Math.exp(-dt * (drag ? 24 : 7)), fm = 1 - Math.exp(-dt * 6); mxS += (mx - mxS) * fm; myS += (my - myS) * fm; if (hoverAt && !drag) hover(); yaw += (yawT + (still ? 0 : mx * .07) - yaw) * f; pitch += (pitchT + (still ? 0 : my * .03) - pitch) * f; look += (lookT - look) * f; if (!drag) lookT *= 1 - dt * .8;
     if (settle > 0 && !drag) { settle -= dt; if (settle <= 0 && hall.kind === 'strip') ST = hall.nearest(ST).s; }
-    const v = ST - S; S = still ? ST : S + v * (1 - Math.exp(-dt * (hall.kind === 'strip' ? 8 : 4)));
-    if (mode !== 'room') { hallCam(dt); hall.update(T, S, v, still); }
+    const v = ST - S; if (still) S = ST; else { const w = hall.kind === 'strip' ? drag ? 40 : 11 : 6, e = Math.exp(-w * dt), x = -v, q = (SV + w * x) * dt; S = ST + (x + q) * e; SV = (SV - w * q) * e; }
+    ready(); nextCard(renderer, S);
+    if (mode !== 'room') { hallCam(dt); hall.update(T, S, v, still, dt); }
     if (mode !== 'hall') { roomCam(dt); room.update(T, dt, still); if (mode === 'room') placeDots(); }
     if (mode !== 'room' && hall.kind === 'strip') showNow();
     if (mode === 'hall') { hud(); renderer.setRenderTarget(null); renderer.render(hall.scene, camH); }
-    else { if (mode === 'move') { hud(); renderer.setRenderTarget(rt); renderer.render(hall.scene, camH); renderer.setRenderTarget(null); } renderer.render(room.scene, camR); }
+    else { if (mode === 'move' && room.screenM.uniforms.mixv.value > 0) { hud(); renderer.setRenderTarget(rt); renderer.render(hall.scene, camH); renderer.setRenderTarget(null); } renderer.render(room.scene, camR); }
   }
   addEventListener('resize', resize); setHall(location.hash === '#fly' ? 'corridor' : 'strip'); setRoom(location.hash === '#retro' ? 'retro' : 'studio'); mark(); cv.classList.add('on'); requestAnimationFrame(frame);
 }

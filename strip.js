@@ -39,15 +39,14 @@ function buildStrip() {
   const glow = glowTex(), halo = new THREE.Mesh(new THREE.PlaneGeometry(22, 15), basic('#8a2238', { map: glow, transparent: true, opacity: .5, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); halo.position.set(0, 2.6, -3); play.add(halo);
 
   // A phone screen is too narrow for five full cards, so there the neighbours tuck in behind the big one.
-  const lerpAt = (list, step, v) => { const i = Math.floor(v), at = n => n < list.length ? list[n] : list[list.length - 1] + step * (n - list.length + 1); return at(i) + (at(i + 1) - at(i)) * (v - i); };
-  const packX = v => lerpAt([0, 2.7, 4.6], 1.7, v), packK = v => lerpAt([1.28, 1, .87], 0, v);
+  const packX = v => 1.7 * v + 1.25 * (1 - Math.pow(.2, v)), packK = v => .86 + .42 * Math.exp(-1.1 * v * v);
   // At either end of the row the camera stops and only the playhead moves on, so five works stay in view.
-  const gapL = S => Math.max(0, Math.min(2, 2 - S / D)), gapR = S => Math.max(0, Math.min(2, S / D - (items.length - 3)));
-  const soft = v => Math.max(-1, Math.min(1, v));
+  const ease = v => v < -.5 ? 0 : v < .5 ? (v + .5) ** 2 / 2 : Math.min(v, 2), gapL = S => ease(2 - S / D), gapR = S => ease(S / D - (items.length - 3));
+  const soft = v => Math.tanh(v * 1.7);
 
   return {
     scene, items, sections, END, pick: items.map(i => i.m), kind: 'strip', lead: .5, leadItem: 2.1, miniOff: 0,
-    toSection: q => q.key === 'top' ? D * 2 : q.s, toItem: it => it.s, fov: () => 40,
+    toSection: q => q.s, toItem: it => it.s, fov: () => 40,
     nearest: S => items.reduce((a, b) => Math.abs(b.s - S) < Math.abs(a.s - S) ? b : a),
     unitsPerPx: 0, portrait: false,
     layout(portrait) { this.portrait = portrait; },
@@ -59,17 +58,17 @@ function buildStrip() {
       this.unitsPerPx = this.portrait ? D / 80 : 2 * t * cam.aspect * (d - 1) / innerWidth;
       return [V(x + mx * .5, y + (this.portrait ? 5 : 1.7) - my * .3, d), V(x, y, 0)];
     },
-    update(t, S, speed, still) {
+    update(t, S, speed, still, dt) {
       const loud = sound.level(), base = Math.floor(S / .3) - NB / 2;
       for (let i = 0; i < NB; i++) { const n = base + i, x = n * .3, d = x - S, near = Math.exp(-d * d / 6); let h = .08 + .42 * hash(n) * (.35 + .65 * Math.abs(Math.sin(n * .13))); if (!still) h *= 1 + near * (.4 + .4 * Math.sin(t * 7 + n * 1.7)); h *= 1 + loud * (.4 + near); M.makeScale(1, h, 1); M.setPosition(x, h / 2 + .02, 3.95); bars.setMatrixAt(i, M); bars.setColorAt(i, C.copy(cold).lerp(hot, near)); }
-      bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true; play.position.x = S; line.visible = gapL(S) + gapR(S) < .1;
+      bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true; play.position.x = S; line.visible = gapL(S) + gapR(S) < .2;
       for (const it of items) {
-        const d = it.s - S, a = Math.abs(d); it.g.visible = a < 30; if (a < 24) want(it); else if (a > 45) drop(it); if (!it.g.visible) continue;
+        const d = it.s - S, a = Math.abs(d); it.g.visible = a < 30; if (a < 34) want(it); else if (a > 60) drop(it); if (!it.g.visible) continue;
         const u = d / D, au = Math.abs(u), f = Math.exp(-(u * u) * 1.9), k = this.portrait ? packK(au) : .92 + f * .36, y = CARD_H * k / 2 + .3;
         it.m.scale.setScalar(k); it.r.scale.set(k, -k, 1); it.m.position.y = y; it.r.position.y = -y; it.g.position.z = f * 1.1 - .4; it.g.rotation.y = -soft(u) * .6;
-        it.g.position.x = it.s + Math.sign(u) * (au < 1 ? au * 1.2 : 1.2 + Math.min(1, au - 1) * .55); // room for the big one
+        it.g.position.x = it.s + Math.sign(u) * 1.75 * (1 - Math.exp(-1.15 * au)); // room for the big one
         if (this.portrait) { it.g.position.x = S + Math.sign(u) * packX(au); it.g.position.z = .8 - Math.min(au, 6) * .9; it.g.rotation.y = -soft(u) * .22; }
-        const reach = 2.1 + (u > 0 ? gapL(S) : gapR(S)), lit = Math.max(.62 + .38 * f - Math.max(0, au - reach) * .6, it.hover ? .85 : 0); it.lit += (lit - it.lit) * .2; if (it.tex) { it.m.material.color.setScalar(it.lit); it.r.material.color.setScalar(it.lit * .28); }
+        const reach = 2.1 + (u > 0 ? gapL(S) : gapR(S)), lit = Math.max(.62 + .38 * f - Math.max(0, au - reach) * .6, it.hover ? .85 : 0); it.lit += (lit - it.lit) * (1 - Math.exp(-dt * 13)); if (it.tex) { it.m.material.color.setScalar(it.lit); it.r.material.color.setScalar(it.lit * .28); }
       }
     }
   };

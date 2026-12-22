@@ -15,11 +15,18 @@ function drawCard(it, img) {
     fit(it.t, 427, 800, 42, '#f0ebec'); fit(it.a, 474, 600, 30, '#df8294');
   });
 }
+// Pictures wait in a line and one is drawn and sent to the graphics card per frame, so moving along the timeline never stalls.
+const cardLine = [];
 function want(it) {
-  if (it.busy || it.tex) return; it.busy = true;
-  (it.id ? loadImg(`thumbs/${it.id}.jpg`) : Promise.resolve(null)).catch(() => null).then(img => { it.busy = false; it.tex = drawCard(it, img); it.m.material.map = it.r.material.map = it.tex; it.m.material.needsUpdate = it.r.material.needsUpdate = true; });
+  it.far = false; if (it.busy || it.tex) return; it.busy = true;
+  (it.id ? loadImg(`thumbs/${it.id}.jpg`) : Promise.resolve(null)).catch(() => null).then(img => { cardLine.push([it, img]); });
 }
-function drop(it) { if (!it.tex) return; it.tex.dispose(); it.tex = null; it.m.material.map = it.r.material.map = null; it.m.material.needsUpdate = it.r.material.needsUpdate = true; }
+function nextCard(renderer, S) {
+  if (!cardLine.length) return; let n = 0; cardLine.forEach(([it], i) => { if (Math.abs(it.s - S) < Math.abs(cardLine[n][0].s - S)) n = i; });
+  const [it, img] = cardLine.splice(n, 1)[0]; it.busy = false; if (it.far) return;
+  it.tex = drawCard(it, img); renderer.initTexture(it.tex); it.lit = Math.min(it.lit, .2); it.m.material.map = it.r.material.map = it.tex; it.m.material.needsUpdate = it.r.material.needsUpdate = true;
+}
+function drop(it) { it.far = true; if (!it.tex) return; it.tex.dispose(); it.tex = null; it.m.material.map = it.r.material.map = null; it.m.material.needsUpdate = it.r.material.needsUpdate = true; }
 
 function buildCorridor() {
   const scene = new THREE.Scene(), BG = '#09090a';
@@ -108,7 +115,7 @@ function buildCorridor() {
       line.scale.x = 6.4 * k; posts.forEach((p, i) => { p.position.set((i ? 3.2 : -3.2) * k, .75, 0); heads[i].position.set((i ? 3.2 : -3.2) * k, 1.6, 0); });
       this.laneK = k;
     },
-    update(t, S, speed, still) {
+    update(t, S, speed, still, dt) {
       const loud = sound.level();
       const ph = S + 10, base = Math.floor((S - 8) / .55);
       for (let i = 0; i < NB; i++) {
@@ -124,7 +131,7 @@ function buildCorridor() {
       for (const it of cards) {
         const d = it.s - S; it.g.visible = d > -14 && d < 95; if (d > -16 && d < 75) want(it); else if (d < -50 || d > 110) drop(it);
         if (!it.g.visible) continue;
-        const goal = it.sel ? 1 : it.hover ? 1 : .68 + .32 * Math.exp(-((d - 10) ** 2) / 70); it.lit += (goal - it.lit) * .12;
+        const goal = it.sel ? 1 : it.hover ? 1 : .68 + .32 * Math.exp(-((d - 10) ** 2) / 70); it.lit += (goal - it.lit) * (1 - Math.exp(-dt * 7.5));
         if (it.tex) { it.m.material.color.setScalar(it.lit); it.r.material.color.setScalar(it.lit * .3); }
       }
       sections.forEach(q => { const d = q.s - S; q.m.visible = d > -4 && d < 90; q.m.material.opacity = Math.max(0, Math.min(1, (d - 3) / 6)); });
