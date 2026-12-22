@@ -92,4 +92,13 @@ body.flat{overflow:auto}body.flat #gl,body.flat #dots,body.flat #enter,body.flat
  #panel h2{font-size:32px}
 }
 @media(max-height:480px){#intro p{display:none}}
+@media(max-width:390px){#nav button{font-size:13px;padding:0 6px}}
+/* A phone on its side: one row of controls, so the five works stay clear */
+@media(max-height:480px) and (min-aspect-ratio:1/1){
+ body.strip #hall{display:flex;align-items:center;gap:10px;bottom:10px}body.strip #hall .row{display:contents}body.strip #where,body.strip #scrub,body.strip #style{display:none}
+ body.strip #back{order:-1}body.strip #hall .btn{padding:0 14px;font-size:14px;white-space:nowrap;min-height:42px}
+ body.strip #now{flex:1 1 0;width:auto;min-width:0;flex-wrap:nowrap;gap:10px;padding:6px 10px}body.strip #now>div{flex:1 1 0;order:0;min-width:0;text-align:left}body.strip #now .btn{flex:none}
+ #nt,#na{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nt{font-size:16px}#na{font-size:13px}
+ body.strip #tip{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);margin:0}body.strip #tip[hidden]{display:none}
+}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
