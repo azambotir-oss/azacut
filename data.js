@@ -14,7 +14,7 @@ const CLIPS = [
   {"t":"Alamlar","a":"Ozoda","y":"2023","v":"118M","id":"MShEUYkixkk","c":185},
   {"t":"Qizil ko’ylak (with Rayhon)","a":"Xamdam Sobirov","y":"2024","v":"111M","id":"G9l5u9uR2Kg","c":71,"with":[["color/vfx","@donclips"]]},
   {"t":"Jichcha yomonman","a":"Ozoda","y":"2023","v":"111M","id":"eoe7JKlWj80","c":77,"with":[["color/vfx","@donclips"]]},
-  {"t":"Nazira Xolbo’tayeva","a":"Xamdam Sobirov","y":"2024","v":"107M","id":"iWTLVYuxgjw","c":68},
+  {"t":"Nazira Xolbo’tayeva","a":"Xamdam Sobirov","y":"2024","v":"107M","id":"iWTLVYuxgjw","c":68,"with":[["color/vfx","@donclips"]]},
   {"t":"Javohir","a":"Ozoda","y":"2024","v":"107M","id":"fTqEOMiBbYw","c":108,"with":[["color/vfx","@donclips"]]},
   {"t":"Yomg’irlarda","a":"Ozoda","y":"2022","v":"102M","id":"XcTVLoaCCqU","c":101,"with":[["color/vfx","@donclips"]]},
   {"t":"Maktabimda","a":"Xamdam Sobirov","y":"2021","v":"99M","id":"RRaZwB56djI","c":177,"with":[["color/vfx","@donclips"]]},
