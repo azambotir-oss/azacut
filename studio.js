@@ -130,7 +130,7 @@ function buildStudio(renderer) {
 
   // Headphones. aza wants a tidy desk without cables, only the short green leads at the headband; true brings the long green cable back.
   const LONG_CABLE = false;
-  const hp = new THREE.Group(); scene.add(hp); const hs = buildHeadset(); hs.position.y = .4; hs.rotation.set(-1.28, .62, 0, 'YXZ'); hp.add(hs); hs.updateMatrixWorld(true);
+  const hp = new THREE.Group(); scene.add(hp); const hs = buildHeadset(); hs.position.y = .4; hs.rotation.set(-1.28, 1.15, 0, 'YXZ'); hp.add(hs); hs.updateMatrixWorld(true);
   const green = std('#4fae35', .5), cable = new THREE.Group(); hp.add(cable); const plug = hs.userData.plug.clone().applyMatrix4(hs.matrix);
   { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([plug, plug.clone().add(V(.1, -.16, .3)), ...[[.1, .06, 1.15], [.42, .1, 1.35], [.38, .1, 1.62], [-.2, .08, 1.75], [-1, .04, 1.7], [-1.6, .03, 1.45], [-1.35, .03, 1.2], [-.6, .05, 1.42], [.1, .08, 1.95], [.5, .1, 2.1]].map(p => V(...p))]), 120, .026, 7), green); m.castShadow = true; cable.add(m); hs.userData.stub.visible = LONG_CABLE; }
   spot('list', hp, 'All videos', V(0, .75, .2));
@@ -139,7 +139,7 @@ function buildStudio(renderer) {
   const ph = buildPhone(); scene.add(ph); spot('contact', ph, 'Contact', V(0, .1, .1));
 
   // Oltin Humo
-  const tro = buildHumo(std('#d9a93c', .3, 1, { envMapIntensity: 1.7, side: THREE.DoubleSide }), std('#17130d', .35, .3)); scene.add(tro);
+  const tro = buildHumo(renderer); scene.add(tro);
   spot('award', tro, 'Oltin Humo 2025', V(0, 1.2, .3));
   const troL = new THREE.PointLight('#ffd9a0', 9, 6, 1.6); scene.add(troL);
 
@@ -177,9 +177,11 @@ function buildStudio(renderer) {
       // A phone sees only the middle of the desk, so things move closer together. The statue always stands on the left speaker.
       speakers.forEach((s, i) => s.position.set((i ? 1 : -1) * (portrait ? 4.95 : 5.35), 1.28, portrait ? -.95 : -.55));
       tro.position.set(speakers[0].position.x, 2.56, speakers[0].position.z + .1); tro.rotation.y = .2; tro.scale.setScalar(portrait ? 1.12 : 1.02); troL.position.copy(tro.position).add(V(.9, 1.9, 2.1));
-      portrait ? hp.position.set(-2.95, .07, 1.7) : hp.position.set(-1.95, .07, .75); cable.visible = LONG_CABLE && !portrait;
+      hp.position.set(-2.8, .07, 1.4); // the whole headband stays in front of the monitor
+      cable.visible = LONG_CABLE && !portrait;
       portrait ? mug.position.set(-4.3, 0, 2.8) : mug.position.set(5.6, 0, 2.5); mug.rotation.y = -.2;
-      ph.position.set(3.5, .115, 2.05); ph.rotation.set(-Math.PI / 2, 0, -.06);
+      ph.position.set(3.95, .115, 1.2); // well away from the mouse
+      ph.rotation.set(-Math.PI / 2, 0, -.06);
     },
     update(t, dt, still) {
       on += Math.min(1, dt * 4) * (target - on); screenM.uniforms.on.value = on;
@@ -193,34 +195,72 @@ function buildStudio(renderer) {
   };
 }
 
-// The Oltin Humo statue after the photo: two raised wings closing into a ring, the bird between them, a square plinth with a plaque.
-function buildHumo(gold, plate) {
-  const g = new THREE.Group(), add = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  add(block(.74, .74, .09, .015, .015).rotateX(-Math.PI / 2), gold, 0, .045, 0); add(block(.66, .66, .07, .015, .02).rotateX(-Math.PI / 2), gold, 0, .12, 0);
-  add(new THREE.BoxGeometry(.56, .36, .56), gold, 0, .33, 0);
-  const t = canvasTex(512, 320, c => { c.fillStyle = '#17130d'; c.fillRect(0, 0, 512, 320); c.strokeStyle = '#d9a93c'; c.lineWidth = 10; c.strokeRect(8, 8, 496, 304); c.fillStyle = '#e3bb58'; c.textAlign = 'center'; c.font = `800 62px ${FONT}`; c.fillText('OLTIN HUMO', 256, 182, 440); });
-  add(new THREE.PlaneGeometry(.52, .33), new THREE.MeshStandardMaterial({ map: t, roughness: .4, metalness: .3 }), 0, .33, .285);
-  // rough folded base under the bird
-  const rnd = n => { const v = Math.sin(n * 91.7) * 4375.5; return v - Math.floor(v); };
-  const lump = new THREE.SphereGeometry(1, 44, 30); { const p = lump.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.z, v.x); v.multiplyScalar(1 + .13 * Math.sin(a * 5 + v.y * 4) + .05 * Math.sin(a * 11 - v.y * 9)); p.setXYZ(i, v.x, v.y, v.z); } lump.computeVertexNormals(); }
-  add(lump, gold, 0, .68, 0).scale.set(.25, .24, .22); add(lump, gold, .13, .74, .06).scale.set(.13, .2, .13); add(lump, gold, -.15, .66, .05).scale.set(.12, .15, .13);
-  // body, neck, head
-  const body = new THREE.LatheGeometry([[0, .72], [.07, .76], [.1, .95], [.125, 1.12], [.1, 1.26], [.05, 1.36], [.042, 1.44], [0, 1.46]].map(p => new THREE.Vector2(...p)), 28); add(body, gold, 0, 0, .04);
-  add(new THREE.SphereGeometry(.066, 20, 14), gold, -.02, 1.49, .07).scale.set(1.15, 1, 1); const beak = add(new THREE.ConeGeometry(.026, .1, 10), gold, -.1, 1.475, .1); beak.rotation.set(0, .5, Math.PI / 2 + .25);
-  for (let i = 0; i < 3; i++) { const c = add(new THREE.ConeGeometry(.012, .1, 6), gold, .02 + i * .02, 1.56 - i * .012, .06); c.rotation.z = -.3 - i * .35; }
-  // wings
-  const ext = { depth: .035, bevelSize: .014, bevelThickness: .014, bevelSegments: 2, curveSegments: 14 };
-  const inner = new THREE.CubicBezierCurve3(new THREE.Vector3(.06, .8, 0), new THREE.Vector3(.5, 1.12, 0), new THREE.Vector3(.66, 1.86, 0), new THREE.Vector3(.03, 2.16, 0));
-  const feather = (L, w) => { const s = new THREE.Shape(); s.moveTo(0, -w * .3); s.bezierCurveTo(L * .3, -w, L * .8, -w * .7, L, 0); s.bezierCurveTo(L * .7, w * .35, L * .3, w * .5, 0, w * .3); return new THREE.ExtrudeGeometry(s, ext); };
+// The Oltin Humo statue after Azam's photo: two tall wings that close into an oval, the bird between them, a film strip around its foot, a square gold plinth.
+function buildHumo(renderer) {
+  // Polished gold is only as good as what it reflects, so the statue has soft lights of its own.
+  const env = new THREE.Scene(), pan = (c, k, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+  env.background = new THREE.Color('#4a4038'); pan('#fff2dc', 4, 3, 9, 7, 3, 4); pan('#ffe6c0', 2.6, 2, 8, -6, 1, 6); pan('#fff0dc', 3, 8, 3, 0, 8, 2); pan('#ffd9a0', 1.5, 9, 1.2, 0, -1.2, 8); pan('#0d0a08', 1, 3, 9, 1.5, 0, 9); pan('#120d0a', 1, 14, 5, 0, -7, 3); pan('#e8ecff', 2, 3, 8, 3, 3, -8);
+  const pm = new THREE.PMREMGenerator(renderer), gold = new THREE.MeshStandardMaterial({ color: '#e6b843', roughness: .2, metalness: 1, envMap: pm.fromScene(env, .02).texture, envMapIntensity: 1, side: THREE.DoubleSide }); pm.dispose();
+  const g = new THREE.Group(), V = (x, y, z = 0) => new THREE.Vector3(x, y, z), curve = pts => new THREE.CatmullRomCurve3(pts.map(p => V(...p)));
+  const add = (geo, m = gold, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const facets = geo => { const q = geo.toNonIndexed(); q.computeVertexNormals(); return q; }, turned = (pts, n) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), n);
+  const grid = (N, M, at, uv) => {
+    const pos = [], uvs = [], idx = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const p = at(i / N, j / M); pos.push(p.x, p.y, p.z); uvs.push(i / N, j / M); if (i < N && j < M) { const k = i * (M + 1) + j; idx.push(k, k + M + 1, k + 1, k + 1, k + M + 1, k + M + 2); } }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); q.setIndex(idx); q.computeVertexNormals(); return q;
+  };
+  // Letters and frames stand out from the gold
+  const relief = (w, h, draw) => { const c = k => canvasTex(w, h, x => draw(x, k)), up = c(0), tint = c(1); up.colorSpace = THREE.NoColorSpace; const m = gold.clone(); m.bumpMap = up; m.bumpScale = 1.2; m.map = tint; return m; };
+
+  // Plinth
+  const square = pts => facets(turned(pts.map(([r, y]) => [r * Math.SQRT2, y]), 4).rotateY(Math.PI / 4));
+  add(square([[0, 0], [.335, 0], [.335, .045], [.32, .06], [.318, .085], [.295, .105], [.275, .14], [.272, .165], [.25, .175], [0, .175]]));
+  add(new THREE.BoxGeometry(.49, .36, .49), gold, 0, .35, 0); add(square([[0, .5], [.252, .5], [.262, .512], [.262, .528], [.252, .54], [0, .54]]));
+  for (const x of [-1, 1]) for (const z of [-1, 1]) add(new THREE.BoxGeometry(.026, .34, .026), gold, x * .243, .34, z * .243);
+  const plate = relief(512, 360, (c, tint) => { c.fillStyle = tint ? '#fff' : '#555'; c.fillRect(0, 0, 512, 360); c.textAlign = 'center'; c.font = `800 74px ${FONT}`; if (tint) { c.fillStyle = '#5a3a0a'; } else c.fillStyle = '#fff'; c.fillText('OLTIN HUMO', 256, 212, 452); });
+  add(new THREE.PlaneGeometry(.45, .316), plate, 0, .34, .2465);
+
+  // Foot
+  add(facets(turned([[0, .54], [.25, .54], [.25, .556], [.2, .572], [.135, .62], [.1, .69], [.09, .76], [.12, .84], [0, .86]], 9).rotateY(.35)));
+
+  // Film strip: once around the foot, then its end hangs down on the left
+  const film = relief(1536, 256, (c, tint) => {
+    c.fillStyle = tint ? '#fff' : '#666'; c.fillRect(0, 0, 1536, 256); c.fillStyle = tint ? '#fff' : '#ddd'; c.fillRect(0, 0, 1536, 50); c.fillRect(0, 206, 1536, 50);
+    c.fillStyle = tint ? '#4a3006' : '#000'; for (let x = 8; x < 1536; x += 48) for (const y of [13, 219]) { c.beginPath(); c.roundRect(x, y, 30, 24, 5); c.fill(); }
+    c.textAlign = 'center'; c.font = `700 35px ${FONT}`; ['O‘ZBEKISTON', 'KINOARBOBLARI', 'IJODIY UYUSHMASI', 'MUKOFOTI'].forEach((s, i) => { const y = 88 + i * 35; c.fillStyle = tint ? '#5a3a0a' : '#fff'; c.fillText(s, 800, y, 330); });
+  });
+  const strip = (u, v) => { const a = -2.35 + u * 5.1, end = Math.max(0, .24 - u) / .24, r = .205 + .17 * end * end + .012 * (1 - v), y = .885 + .045 * Math.sin(a * .9) - .13 * end * end, lean = .16 * end; return V(Math.sin(a) * r + lean * (v - .5) * -.4, y + (v - .5) * .235, Math.cos(a) * r); };
+  add(grid(72, 4, strip), film);
+  for (const v of [0, 1]) add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => strip(i / 39, v))), 72, .009, 6));
+
+  // A feathered sheet between a smooth inner edge and an outer edge of feather tips
+  const sheet = (inner, outer, o) => grid(o.n, 26, (t, w) => {
+    const a = w * Math.PI * 2, s = (1 - Math.cos(a)) / 2, side = Math.sin(a), q = t * (1 + o.shear), T = Math.min(1, Math.max(0, q - o.shear * (1 - s))), I = inner.getPoint(T), O = outer.getPoint(T), d = outer.getTangent(T), env = o.env(T), ph = o.teeth * q, k = ph - Math.floor(ph), f = Math.pow(k, 1.3) * env; // the feathers follow the rows of the grid
+    const out = O.clone().sub(I).normalize(), p = I.lerp(O, s); p.addScaledVector(d, o.tip * f * s * s).addScaledVector(out, o.tip * .75 * f * s * s * s);
+    p.z += o.cup * Math.sin(Math.PI * s) + side * o.thick * (1 - .55 * s) * (.35 + .65 * Math.min(1, (1 - T) * 6)) + side * o.ridge * env * Math.sin(k * Math.PI) * Math.min(1, s * 1.5); return p;
+  });
+  const bump = (t, a, b) => { const q = Math.min(1, Math.max(0, (t - a) / .12)) * Math.min(1, Math.max(0, (b - t) / .2)); return q * q * (3 - 2 * q); };
   for (const sx of [-1, 1]) {
-    const W = new THREE.Group(); W.scale.x = sx; W.rotation.y = -sx * .12; g.add(W);
-    const arm = new THREE.Mesh(new THREE.TubeGeometry(inner, 40, .042, 8), gold); arm.castShadow = true; W.add(arm);
-    for (const [row, n, len, z] of [[0, 19, .4, -.04], [1, 15, .29, .01], [2, 11, .19, .05]]) for (let i = 0; i < n; i++) {
-      const q = .06 + i / (n - 1) * (.93 - row * .12), p = inner.getPoint(q), d = inner.getTangent(q), a = Math.atan2(d.y, d.x);
-      const L = len * (1.05 - .45 * q) * (1 + .22 * Math.sin(Math.min(1, q * 2.2) * Math.PI)) * (.72 + .5 * rnd(i + row * 31)), f = new THREE.Mesh(feather(L, L * .24), gold);
-      f.position.set(p.x, p.y, z); f.rotation.set(.12 * (rnd(i * 3 + row) - .5), -.18, a - .5 + .3 * q * (1 - row * .15) + .1 * (rnd(i + 7 * row) - .5)); f.castShadow = true; W.add(f);
-    }
+    const inner = curve([[.05, .9, .02], [.075, 1.12, .03], [.12, 1.36, .05], [.25, 1.58, .05], [.335, 1.8, .03], [.31, 2.02, .01], [.18, 2.2, 0], [-.012, 2.29, 0]].map(([x, y, z]) => [x * sx, y, z]));
+    const outer = curve([[.1, .92, -.02], [.21, 1.12, -.06], [.35, 1.32, -.1], [.455, 1.54, -.11], [.47, 1.78, -.09], [.4, 2.03, -.05], [.22, 2.235, -.01], [-.012, 2.31, 0]].map(([x, y, z]) => [x * sx, y, z]));
+    add(sheet(inner, outer, { n: 176, teeth: 11, shear: .24, tip: .11, cup: -.05, thick: .03, ridge: .03, env: t => bump(t, .06, .86) }));
+    // shorter feathers laid over the first ones
+    const mid = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => inner.getPoint(.12 + i * .07).lerp(outer.getPoint(.12 + i * .07), .62 * Math.min(1, (8 - i) / 3 + .06)).add(V(0, 0, .035))));
+    const root = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => inner.getPoint(.12 + i * .07)));
+    add(sheet(root, mid, { n: 84, teeth: 6, shear: .3, tip: .07, cup: .012, thick: .022, ridge: .02, env: t => bump(t, 0, 1) }));
+    add(new THREE.TubeGeometry(inner, 64, .02, 8));
   }
+
+  // The bird
+  const body = new THREE.SphereGeometry(1, 40, 28); { const p = body.attributes.position, v = V(0, 0); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.z, v.x), r = Math.hypot(v.x, v.z); v.multiplyScalar(1 + .07 * r * Math.sin(a * 7 + v.y * 5)); p.setXYZ(i, v.x, v.y, v.z); } body.computeVertexNormals(); }
+  add(body, gold, 0, 1.36, .02).scale.set(.105, .17, .1);
+  const taper = (pts, r, n, m) => { const c = curve(pts), geo = new THREE.TubeGeometry(c, n, 1, m), p = geo.attributes.position, q = V(0, 0); for (let i = 0; i <= n; i++) { const o = c.getPointAt(i / n); for (let j = 0; j <= m; j++) { const k = i * (m + 1) + j; q.fromBufferAttribute(p, k).sub(o).multiplyScalar(r(i / n)).add(o); p.setXYZ(k, q.x, q.y, q.z); } } geo.computeVertexNormals(); return geo; };
+  add(taper([[.01, 1.44, .03], [-.03, 1.55, .05], [-.05, 1.66, .05], [-.03, 1.75, .05]], t => .07 - .032 * Math.min(1, t * 1.4), 24, 14));
+  const lobe = (x, y, z, a, l, w) => { const o = add(new THREE.SphereGeometry(1, 18, 12), gold, x, y, z); o.scale.set(l, w, w * .85); o.rotation.z = a; };
+  lobe(-.02, 1.775, .05, .35, .062, .046); lobe(.05, 1.785, .055, .1, .042, .016); // head and beak
+  for (const [i, a] of [[0, 1.15], [1, .8], [2, .45]]) lobe(-.01 + i * .036, 1.845 + i * .006, .045, a, .058, .022); // crest
+  for (const x of [-.05, 0, .05]) add(taper([[x * .7, 1.27, .05], [x, 1.1, .085], [x * .9, .92, .08]], t => .026 + .005 * Math.sin(t * 22), 30, 8)); // legs and tail
+  // tail feathers behind, on the left
+  add(sheet(curve([[-.03, 1.16, -.1], [-.09, 1.04, -.14], [-.1, .84, -.15]]), curve([[-.12, 1.15, -.13], [-.25, 1.05, -.17], [-.29, .86, -.17]]), { n: 60, teeth: 6, shear: .1, tip: .06, cup: .03, thick: .03, ridge: .02, env: () => 1 }));
   return g;
 }
 

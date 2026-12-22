@@ -4,7 +4,7 @@ const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Lists in the panels work even without 3D
-const works = [...CLIPS.map(c => ({ t: c.t, d: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id })), { t: 'Daydi shamol', d: 'Feature film · Editor and colorist', id: 'CiZ2JErUS4Q' }, ...CONCERTS, ...DIRECTED.map(c => ({ ...c, d: `Directed · ${c.d}` }))];
+const works = [...CLIPS.map(c => ({ t: c.t, d: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id })), { t: 'Daydi shamol', d: 'My first film · Editor and colorist', id: 'CiZ2JErUS4Q' }, ...CONCERTS, ...DIRECTED.map(c => ({ ...c, d: `Directed · ${c.d}` }))];
 $('list').innerHTML = works.map((w, i) => `<a href="https://youtu.be/${w.id}" target="_blank" rel="noopener"><img src="thumbs/${w.id}.jpg" alt="" loading="lazy" width="96" height="54"><span><b>${i < CLIPS.length ? `<i>${i + 1}</i> ` : ''}${esc(w.t)}</b><small>${esc(w.d)}</small></span></a>`).join('');
 $('artists').innerHTML = ARTISTS.map(a => `<a href="https://www.youtube.com/@${a.h}" target="_blank" rel="noopener">${esc(a.n)}</a>`).join(' · ');
 const norm = t => t.toLowerCase().replace(/[’'ʻ`]/g, '');

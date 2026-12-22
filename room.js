@@ -178,7 +178,7 @@ function buildRoom(renderer) {
 
   // Award: the Oltin Humo statue (built in studio.js)
   const tro = new THREE.Group(); tro.position.set(-4.15, 3.1, -.75); tro.rotation.y = .2; scene.add(tro);
-  tro.add(buildHumo(new THREE.MeshStandardMaterial({ color: '#e3b04b', roughness: .28, metalness: 1, envMapIntensity: 1.5, side: THREE.DoubleSide }), std('#17130d', .35, .3)));
+  tro.add(buildHumo(renderer));
   spot('award', tro, 'Oltin Humo 2025', 0, 1.9, .2);
 
   // Clapperboard
@@ -228,7 +228,7 @@ function buildRoom(renderer) {
     scene.add(g); return g;
   };
   const photo = frameGroup(2.5, 2.5, 'photo.jpg');
-  const film = frameGroup(2.1, 2.9, 'thumbs/CiZ2JErUS4Q.jpg', (c, W, H) => { const r = c.createLinearGradient(0, H * .5, 0, H); r.addColorStop(0, '#0000'); r.addColorStop(1, '#000e'); c.fillStyle = r; c.fillRect(0, 0, W, H); c.fillStyle = '#f1dfa8'; c.textAlign = 'center'; c.font = `800 ${W * .13}px ${FONT}`; c.fillText('Daydi shamol', W / 2, H * .9); });
+  const film = frameGroup(2.1, 2.9, 'thumbs/CiZ2JErUS4Q.jpg', (c, W, H) => { const r = c.createLinearGradient(0, H * .5, 0, H); r.addColorStop(0, '#0000'); r.addColorStop(1, '#000e'); c.fillStyle = r; c.fillRect(0, 0, W, H); c.fillStyle = '#f1dfa8'; c.textAlign = 'center'; c.font = `800 ${W * .13}px ${FONT}`; c.fillText('Daydi shamol', W / 2, H * .87); c.fillStyle = '#e6e1e2'; c.font = `600 ${W * .07}px ${FONT}`; c.fillText('My first film', W / 2, H * .94); });
   spot('about', photo, 'About me', 0, -.9, .2);
   film.traverse(o => { o.userData.act = 'films'; }); pickable.push(film);
   const wallClips = CLIPS.slice(0, 6).map(c => frameGroup(2.5, 1.4, `thumbs/${c.id}.jpg`));
