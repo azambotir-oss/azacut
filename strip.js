@@ -8,7 +8,7 @@ function buildStrip() {
   section('top', 'Most viewed', 'My top 5 music videos'); CLIPS.slice(0, 5).forEach((c, i) => put({ c: c.c, t: c.t, a: `${c.a} · ${c.v} views`, id: c.id, n: i + 1, top: true }));
   section('films', 'Films', 'Oltin Humo 2025, Best Film Editing'); put({ c: 960, len: 30, t: 'Daydi shamol', a: 'My first film · Editor and colorist', id: 'CiZ2JErUS4Q' }); put({ t: 'Musiqa bu sevgi', a: 'Feature film · Editor · Coming soon' });
   section('clips', 'Music videos', '5 billion+ combined YouTube views'); CLIPS.slice(5).forEach((c, i) => put({ c: c.c, t: c.t, a: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id, n: i + 6 }));
-  section('concerts', 'Concert films', 'Full live shows'); CONCERTS.forEach(c => put({ t: c.t, a: c.d, id: c.id }));
+  section('concerts', 'Concert films', 'Full live shows'); CONCERTS.forEach(c => put({ c: c.c, t: c.t, a: c.d, id: c.id }));
   section('directed', 'Directed', 'Music videos I directed'); DIRECTED.forEach(c => put({ c: c.c, t: c.t, a: c.d, id: c.id }));
   const END = items[items.length - 1].s;
   const color = { top: '#a8324a', films: '#b08a3c', clips: '#7a1e2e', concerts: '#55555c', directed: '#2f5a61' };
