@@ -40,7 +40,7 @@ function start() {
   function resize() {
     W = innerWidth; H = innerHeight; portrait = W / H < .85;
     camR.aspect = camH.aspect = W / H; camH.fov = hall.fov(portrait); camR.updateProjectionMatrix(); camH.updateProjectionMatrix();
-    sharpness(); room.layout(portrait); renderer.shadowMap.needsUpdate = true; hall.layout(portrait); if (open) { open = false; showSound(); } mini();
+    sharpness(); room.layout(portrait); renderer.shadowMap.needsUpdate = true; hall.layout(portrait); if (open) rest = Math.min(rest, 0); showSound(); mini();
   }
 
   // --- state
@@ -88,25 +88,33 @@ function start() {
   const slide = it => { untip(); ST = it.s; settle = 0; };
   const shift = d => { const l = hall.items, i = l.indexOf(hall.nearest(ST)); slide(l[clamp(i + d, 0, l.length - 1)]); };
   let nowAt = null;
-  function showNow() { const it = hall.nearest(S); if (it === nowAt) return; nowAt = it; $('nt').textContent = it.t; $('na').textContent = it.a; $('nw').hidden = !it.id; if (it.id) $('nw').href = 'https://youtu.be/' + it.id; markFolks(); }
-  // --- sound: stopping on a clip plays a piece of its chorus in a small YouTube player
-  const yt = document.createElement('div'), snd = document.createElement('button'); yt.id = 'yt'; yt.innerHTML = '<p></p>'; $('now').after(yt); snd.id = 'snd'; $('write').before(snd);
+  function showNow() { const it = hall.nearest(S); if (it === nowAt) return; nowAt = it; $('nt').textContent = it.t; $('na').textContent = it.a; $('na').classList.remove('ask'); $('nw').hidden = !it.id; if (it.id) $('nw').href = 'https://youtu.be/' + it.id; markFolks(); }
+  // --- previews: stopping on a clip plays a piece of its chorus right where its cover stands
+  const yt = document.createElement('div'), snd = document.createElement('button'); yt.id = 'yt'; $('hall').before(yt); snd.id = 'snd'; $('write').before(snd);
   snd.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="yes" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="no" d="M17 9.5l5 5M22 9.5l-5 5"/></svg>';
-  let sound = true, open = false, rest = 0, lift = 0; try { sound = localStorage.getItem('sound') !== 'off'; } catch (e) {}
-  const roomy = matchMedia('(min-height:481px)');
-  chorus.init(yt, s => { yt.classList.toggle('tap', s === 'tap'); if (s === 'tap') yt.firstChild.textContent = 'Tap the video to start the sound'; if (s === 'dead') showSound(); });
-  // The player is on screen only while the simple timeline is, and never under a panel
+  let sound = true, open = false, rest = 0, corner = V(); try { sound = localStorage.getItem('sound') !== 'off'; } catch (e) {}
+  const roomy = () => portrait ? H >= 634 : H > 480, quiet = () => { chorus.hush(); if (rest >= .4) rest = -1; };
+  chorus.init(yt, () => { if (chorus.dead) showSound(); if (nowAt) $('na').textContent = chorus.needs ? 'Tap the video to play it' : nowAt.a; $('na').classList.toggle('ask', chorus.needs); }); chorus.mute(!sound);
   function showSound() {
-    snd.classList.toggle('on', sound); snd.setAttribute('aria-pressed', sound); snd.setAttribute('aria-label', 'Sound of the clips'); snd.title = sound ? 'Turn the sound off' : 'Turn the sound on'; B.classList.toggle('nosound', chorus.dead);
-    const now = sound && !chorus.dead && roomy.matches && hall.kind === 'strip' && mode === 'hall'; if (now === open) return; open = now; rest = 0; if (!now) chorus.leave();
-    B.classList.toggle('snd', now); lift = now && portrait ? (H - 226 - 112 - folks.getBoundingClientRect().top) / 2 : 0; miniBase = null; miniAt = -1;
+    snd.classList.toggle('on', sound); snd.setAttribute('aria-pressed', sound); snd.setAttribute('aria-label', 'Sound of the clips'); snd.title = sound ? 'Turn the sound off' : 'Turn the sound on'; const able = !chorus.dead && roomy(); B.classList.toggle('nosound', !able);
+    const now = able && hall.kind === 'strip' && mode === 'hall'; if (now === open) return; open = now; rest = 0; if (!now) { chorus.hush(); yt.className = ''; }
   }
-  snd.addEventListener('click', () => { sound = !sound; try { localStorage.setItem('sound', sound ? 'on' : 'off'); } catch (e) {} showSound(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { chorus.hush(); if (rest >= .4) rest = -1; } }); $('nw').addEventListener('click', () => { chorus.hush(); rest = -1; });
+  snd.addEventListener('click', () => { sound = !sound; try { localStorage.setItem('sound', sound ? 'on' : 'off'); } catch (e) {} chorus.mute(!sound); showSound(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) quiet(); }); $('nw').addEventListener('click', quiet);
+  // The player covers the picture of the work in the middle, but is never smaller than 200 by 200, the least YouTube allows.
+  function place(it) {
+    corner.set(-2.39, 1.7, 0); it.m.localToWorld(corner).project(camH); const x = (corner.x + 1) / 2 * W, y = (1 - corner.y) / 2 * H; corner.set(2.39, -.985, 0); it.m.localToWorld(corner).project(camH); const x2 = (corner.x + 1) / 2 * W, y2 = (1 - corner.y) / 2 * H;
+    const w = Math.max(200, Math.round(x2 - x)), h = Math.max(200, Math.round(y2 - y)); if (yt.w !== w || yt.h !== h) { yt.w = w; yt.h = h; yt.style.width = w + 'px'; yt.style.height = h + 'px'; }
+    yt.style.transform = `translate(${clamp((x + x2 - w) / 2, 4, Math.max(4, W - w - 4)).toFixed(1)}px,${((y + y2 - h) / 2).toFixed(1)}px)`;
+    // On a phone the works stand so that the player fits between the menu and the controls
+    if (portrait) hall.lift += clamp((y + y2) / 2 - (room4.top + room4.end) / 2, -3, 3) * (still ? 1 : .2);
+  }
+  const room4 = { top: 0, end: 0 };
   function listen(dt) {
-    if (!open) return; const moving = drag || Math.abs(ST - S) > .06;
-    if (openPanel || moving) { if (rest) { if (openPanel || Math.abs(S - nowAt.s) > .8 || Math.abs(ST - nowAt.s) > .8) { chorus.hush(); rest = 0; } } return; }
-    if (rest >= 0 && rest < .4) { rest += dt; if (rest >= .4) chorus.play(nowAt); }
+    if (!open) return; const moving = drag && drag.moved || Math.abs(ST - S) > .06, far = Math.abs(S - nowAt.s) > .8 || Math.abs(ST - nowAt.s) > .8;
+    if (openPanel || moving) { if (rest && (openPanel || far)) { chorus.hush(); rest = 0; } }
+    else if (rest >= 0 && rest < .4) { rest += dt; if (rest >= .4) { chorus.play(nowAt); room4.top = $('style').getBoundingClientRect().bottom; room4.end = $('now').getBoundingClientRect().top; } }
+    const seen = !openPanel && !moving && chorus.item === nowAt && (chorus.on || chorus.needs); yt.classList.toggle('show', seen); yt.classList.toggle('tap', seen && chorus.needs); if (seen) untip(); if (rest >= .4) place(nowAt);
   }
   $('nl').addEventListener('click', () => shift(-1)); $('nr').addEventListener('click', () => shift(1));
   // --- artists: a small row under the works. A tap brings up that artist's works and moves the timeline to the first of them.
@@ -139,7 +147,7 @@ function start() {
   function setHall(k) {
     const sec = hall && mode === 'hall' ? secNow() : null; select(null); hall = halls[k] ||= (k === 'strip' ? buildStrip : buildCorridor)();
     B.classList.toggle('strip', k === 'strip'); $('style').textContent = k === 'strip' ? 'Fly-through view' : 'Simple view'; $('now').hidden = k !== 'strip'; nowAt = null; miniAt = -1; look = lookT = 0; snapH = true; lastSec = '';
-    $('tip').textContent = k === 'strip' ? 'Swipe left and right. Tap a cover to watch it.' : 'Swipe or scroll to move along the timeline. Tap a frame to watch it.';
+    $('tip').textContent = k === 'strip' ? 'Swipe left and right, or tap a cover.' : 'Swipe or scroll to move along the timeline. Tap a frame to open it.';
     SV = 0; if (sec) S = ST = clamp(hall.toSection(hall.sections.find(q => q.key === sec) || hall.sections[hall.sections.length - 1]), 0, hall.END);
     if (k === 'strip') { if (!groups) { groups = findGroups(); showFolks(); } } if (room) resize(); showSound();
   }
@@ -159,13 +167,13 @@ function start() {
   }
 
   // --- pointer
-  let drag = null, tapped = null, flick = 0, settle = 0, hoverAt = null, hovered = null; const pts = new Map(); let pinch = 0;
+  let drag = null, flick = 0, settle = 0, hoverAt = null, hovered = null; const pts = new Map(); let pinch = 0;
   const hit = e => {
     ptr.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2);
     if (mode === 'room') { ray.setFromCamera(ptr, camR); const h = ray.intersectObjects(room.pickable, true)[0]; return h && h.object.userData.act; }
     if (mode === 'hall') { ray.setFromCamera(ptr, camH); const h = ray.intersectObjects(hall.pick.filter(m => m.parent.visible), false)[0]; return h && h.object.userData.item; }
   };
-  cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); cv.setPointerCapture(e.pointerId); tapped = null; drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: pts.size > 1 }; cv.classList.add('drag'); });
+  cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: pts.size > 1 }; cv.classList.add('drag'); });
   cv.addEventListener('pointermove', e => {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, e);
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch && mode === 'room') zoom = clamp(zoom * pinch / d, .6, 1.15); pinch = d; if (drag) drag.moved = true; return; }
@@ -181,10 +189,8 @@ function start() {
   });
   // What is under the mouse is looked up at most once per frame.
   function hover() { const h = hit(hoverAt); hoverAt = null; if (h === hovered) return; hovered = h; cv.classList.toggle('hit', !!h); if (mode === 'room') for (const n in dots) dots[n].classList.toggle('hot', n === h); else hall.items.forEach(i => { i.hover = i === h; }); }
-  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; ST = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)).s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') { if (h && h.id && Math.abs(ST - S) < 2) tapped = h; hall.kind === 'strip' ? h && slide(h) : select(h); } } } if (!pts.size) drag = null; };
+  const up = e => { if (hall.kind === 'strip' && mode === 'hall' && drag && drag.moved) { if (e.timeStamp - drag.at > 90) flick = 0; ST = hall.nearest(clamp(ST + clamp(flick * .22, -26, 26), 0, hall.END)).s; flick = 0; settle = 0; } pts.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (drag && !drag.moved && e.type === 'pointerup') { if (openPanel) panel(null); else { const h = hit(e); if (mode === 'room' && h) go(h); else if (mode === 'hall') { if (hall.kind !== 'strip') select(h && h !== sel ? h : null); else if (h) { if (open && h === nowAt && Math.abs(ST - h.s) < .1) { rest = .4; chorus.play(h); } slide(h); } } } } if (!pts.size) drag = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  // A tap on a cover opens its video. This waits for the click event, because phones block new pages opened earlier, and uses a real link, so it is counted like the button. While the row is still running, a tap only stops it on that cover.
-  cv.addEventListener('click', () => { if (!tapped) return; const a = document.createElement('a'); a.href = 'https://youtu.be/' + tapped.id; a.target = '_blank'; a.rel = 'noopener'; a.hidden = true; tapped = null; chorus.hush(); rest = -1; B.append(a); a.click(); a.remove(); });
   cv.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY * (e.deltaMode ? 30 : 1); if (mode === 'room') { zoom = clamp(zoom + d * .0006, .5, 1.15); if (zoom <= .51) dive('top'); } else if (mode === 'hall') { if (sel) select(null); untip(); ST = clamp(ST + (d + e.deltaX) * (hall.kind === 'strip' ? .018 : .03), 0, hall.END); settle = .35; } }, { passive: false });
   addEventListener('keydown', e => {
     if (e.target.matches('input')) { if (e.key === 'Escape') panel(null); return; }
@@ -270,7 +276,7 @@ function start() {
     ready(); nextCard(renderer, S);
     if (mode !== 'room') { hallCam(dt); hall.update(T, S, v, still, dt); }
     if (mode !== 'hall') { roomCam(dt); room.update(T, dt, still); if (mode === 'room') placeDots(); }
-    if (mode !== 'room' && hall.kind === 'strip') { showNow(); hall.lift += (lift - hall.lift) * (still ? 1 : 1 - Math.exp(-dt * 7)); listen(dt); }
+    if (mode !== 'room' && hall.kind === 'strip') { showNow(); listen(dt); }
     if (mode === 'hall') { hud(); renderer.setRenderTarget(null); renderer.render(hall.scene, camH); }
     else { if (mode === 'move' && room.screenM.uniforms.mixv.value > 0) { hud(); renderer.setRenderTarget(rt); renderer.render(hall.scene, camH); renderer.setRenderTarget(null); } renderer.render(room.scene, camR); }
   }

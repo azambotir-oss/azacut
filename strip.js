@@ -6,7 +6,7 @@ function buildStrip() {
   const section = (key, name, sub) => { sections.push({ key, name, sub, s }); };
   const put = o => { items.push({ ...o, s, k: 1, side: items.length % 2 ? 1 : -1, sec: sections[sections.length - 1].key }); s += D; };
   section('top', 'Most viewed', 'My top 5 music videos'); CLIPS.slice(0, 5).forEach((c, i) => put({ c: c.c, t: c.t, a: `${c.a} · ${c.v} views`, id: c.id, n: i + 1, top: true }));
-  section('films', 'Films', 'Oltin Humo 2025, Best Film Editing'); put({ t: 'Daydi shamol', a: 'Feature film · Editor and colorist', id: 'CiZ2JErUS4Q' }); put({ t: 'Musiqa bu sevgi', a: 'Feature film · Editor · Coming soon' });
+  section('films', 'Films', 'Oltin Humo 2025, Best Film Editing'); put({ c: 960, len: 30, t: 'Daydi shamol', a: 'Feature film · Editor and colorist', id: 'CiZ2JErUS4Q' }); put({ t: 'Musiqa bu sevgi', a: 'Feature film · Editor · Coming soon' });
   section('clips', 'Music videos', '5 billion+ combined YouTube views'); CLIPS.slice(5).forEach((c, i) => put({ c: c.c, t: c.t, a: `${c.a}${c.v ? ` · ${c.v} views` : ''}`, id: c.id, n: i + 6 }));
   section('concerts', 'Concert films', 'Full live shows'); CONCERTS.forEach(c => put({ t: c.t, a: c.d, id: c.id }));
   section('directed', 'Directed', 'Music videos I directed'); DIRECTED.forEach(c => put({ c: c.c, t: c.t, a: c.d, id: c.id }));
@@ -48,7 +48,7 @@ function buildStrip() {
     scene, items, sections, END, pick: items.map(i => i.m), kind: 'strip', lead: .5, leadItem: 2.1, miniOff: 0,
     toSection: q => q.s, toItem: it => it.s, fov: () => 40,
     nearest: S => items.reduce((a, b) => Math.abs(b.s - S) < Math.abs(a.s - S) ? b : a),
-    unitsPerPx: 0, portrait: false, lift: 0, // lift: how many pixels higher the works stand while the player is open
+    unitsPerPx: 0, portrait: false, lift: 0, // lift: how many pixels higher the works stand on a phone, so the player fits
     layout(portrait) { this.portrait = portrait; },
     cam(S, sel, cam, V, mx, my) {
       const t = Math.tan(cam.fov * Math.PI / 360), d = this.portrait ? 6.85 / (t * cam.aspect) : Math.max(12.6 / (t * cam.aspect), 15);
