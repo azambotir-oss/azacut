@@ -9,8 +9,8 @@ const CLIPS = [
   {"t":"Anor","a":"Mirjalol Nematov","y":"2026","v":"148M","id":"dTWEFx3DeM8","c":60},
   {"t":"Tentakcham","a":"Xamdam Sobirov","y":"2022","v":"140M","id":"vqLoGp1u76w","c":89},
   {"t":"Kara go’zim (with Sevinch Ismoilova)","a":"Xamdam Sobirov","y":"2024","v":"129M","id":"kMsnewkuhwU","c":150},
-  {"t":"Lada","a":"Ozoda","y":"2024","v":"123M","id":"xFeCjem1wYU","c":99,"with":[["color/vfx","@donclips"]]},
   {"t":"Chupa chupsim","a":"Xamdam Sobirov","y":"2026","v":"123M","id":"lcaqeadPvOc","c":49,"with":[["color/vfx","@donclips"]]},
+  {"t":"Lada","a":"Ozoda","y":"2024","v":"123M","id":"xFeCjem1wYU","c":99,"with":[["color/vfx","@donclips"]]},
   {"t":"Qishloqqa qayt","a":"Xamdam Sobirov","y":"2023","v":"122M","id":"8BvGMxuE5_o","c":99},
   {"t":"Alamlar","a":"Ozoda","y":"2023","v":"119M","id":"MShEUYkixkk","c":185},
   {"t":"Jichcha yomonman","a":"Ozoda","y":"2023","v":"112M","id":"eoe7JKlWj80","c":77,"with":[["color/vfx","@donclips"]]},
@@ -91,7 +91,7 @@ const CLIPS = [
   {"t":"Tonggacha","a":"Massa","y":"2026","v":"440K","id":"k1Iekoo-d6A","c":31},
   {"t":"Sev meni sev (mood video)","a":"Jasmin","y":"2026","v":"436K","id":"Vui4YQqyG8E","c":66},
   {"t":"Qornim och (Chab ft. Asl Wayne)","a":"Asl Wayne","y":"2026","v":"402K","id":"d8T8TlAfDd8","c":83,"with":[["","@d_one_bars"]]},
-  {"t":"Modaram","a":"Shahzod Murodov","y":"2026","v":"370K","id":"0ZdAUHXJZ5o","c":40,"with":[["color/vfx","@donclips"]]},
+  {"t":"Modaram","a":"Shahzod Murodov","y":"2026","v":"371K","id":"0ZdAUHXJZ5o","c":40,"with":[["color/vfx","@donclips"]]},
   {"t":"New Era (with Lilone)","a":"Asl Wayne","y":"2026","v":"339K","id":"rN_RKaq94gM","c":43,"with":[["","@d_one_bars"]]},
   {"t":"Papina dochka","a":"Jasur Umirov","y":"2026","v":"317K","id":"8md99AdrRRE","c":74},
   {"t":"50 50","a":"Nodi ft. Abbbose","y":"2026","v":"280K","id":"yropT-TCRzA","c":86},
@@ -135,4 +135,4 @@ const ARTISTS = [
   {"n":"Mustafo","h":"Muzalar"}
 ];
 // Most viewed clips of the last 12 months. Read from YouTube, not live: see "read"
-const TOP = {"read":"2027-01-02","list":[{"id":"vSA7yMrTETg","views":422246733,"out":"2026-08-15"},{"id":"dTWEFx3DeM8","views":148078505,"out":"2026-06-12"},{"id":"lcaqeadPvOc","views":122509611,"out":"2026-11-28"},{"id":"WdJF9NY5YpA","views":77706834,"out":"2026-10-29"},{"id":"II8th4NZJLM","views":62740498,"out":"2026-05-08"},{"id":"drFuVNBBU0c","views":48686227,"out":"2026-02-27"},{"id":"UTWnTT8xrhE","views":39842205,"out":"2026-10-30"},{"id":"GuVxUZTzZvE","views":28965523,"out":"2026-10-08"},{"id":"dc7F2COvgtc","views":26079852,"out":"2026-01-24"},{"id":"6-he7sQFAwY","views":17763343,"out":"2026-02-06"}]};
+const TOP = {"read":"2027-01-02","list":[{"id":"vSA7yMrTETg","views":422476890,"out":"2026-08-15"},{"id":"dTWEFx3DeM8","views":148115550,"out":"2026-06-12"},{"id":"lcaqeadPvOc","views":122826779,"out":"2026-11-28"},{"id":"WdJF9NY5YpA","views":77831398,"out":"2026-10-29"},{"id":"II8th4NZJLM","views":62748288,"out":"2026-05-08"},{"id":"drFuVNBBU0c","views":48693414,"out":"2026-02-27"},{"id":"UTWnTT8xrhE","views":39885294,"out":"2026-10-30"},{"id":"GuVxUZTzZvE","views":28993634,"out":"2026-10-08"},{"id":"dc7F2COvgtc","views":26085985,"out":"2026-01-24"},{"id":"6-he7sQFAwY","views":17766489,"out":"2026-02-06"}]};
