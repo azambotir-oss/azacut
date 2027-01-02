@@ -52,7 +52,7 @@ function buildCorridor() {
   CONCERTS.forEach(c => put({ t: c.t, a: c.d, id: c.id }, 7, 1.25)); s += 8;
   section('directed', 'Directed', 'Music videos I directed');
   DIRECTED.forEach(c => put({ t: c.t, a: c.d, id: c.id }, 9, 1.4)); s += 8;
-  section('contact', "Let's work together", 'Telegram @yovonl1', 0);
+  section('contact', "Let's work together", 'Telegram @yavanl1', 0);
   const END = s - 13;
 
   // Ribbons that follow the path
