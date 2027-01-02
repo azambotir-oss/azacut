@@ -46,10 +46,10 @@ const short = n => { const cut = (x, u) => (x >= 10 ? Math.round(x) : Math.round
 const dated = (d, y) => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: y ? 'numeric' : undefined, timeZone: 'UTC' }).replace(/ /g, '\u00a0');
 {
   const b = document.createElement('button'); b.dataset.go = 'hot'; b.textContent = 'Top'; document.querySelector('[data-go=clips]').before(b);
-  const s = document.createElement('section'), most = TOP.list[0].day; s.id = 'p-hot';
-  s.innerHTML = `<h2>Top right now</h2><p>${TOP.from ? `Views gained a day from ${dated(TOP.from)} to ${dated(TOP.read, true)}.` : `Average views a day since release, clips of the last 12 months. YouTube counts, ${dated(TOP.read, true)}.`}</p><ol>` + TOP.list.map((q, i) => {
+  const s = document.createElement('section'), most = TOP.list[0].views; s.id = 'p-hot';
+  s.innerHTML = `<h2>Top right now</h2><p>Most viewed clips of the last 12 months. YouTube counts, ${dated(TOP.read, true)}.</p><ol>` + TOP.list.map((q, i) => {
     const c = CLIPS.find(x => x.id === q.id);
-    return `<li><a href="https://youtu.be/${c.id}" data-work="${c.id}" target="_blank" rel="noopener"><em>${i + 1}</em><img src="thumbs/${c.id}.jpg" alt="" loading="lazy" width="96" height="54"><span><b>${esc(c.t)}</b><small>${esc(c.a)}</small></span><strong>${short(q.day)}<small>views a day</small></strong><i style="width:${Math.max(1.5, q.day / most * 100).toFixed(1)}%"></i><small class="all">${c.v} views in total, out since ${dated(q.out, true)}</small></a></li>`;
+    return `<li><a href="https://youtu.be/${c.id}" data-work="${c.id}" target="_blank" rel="noopener"><em>${i + 1}</em><img src="thumbs/${c.id}.jpg" alt="" loading="lazy" width="96" height="54"><span><b>${esc(c.t)}</b><small>${esc(c.a)}</small></span><strong>${short(q.views)}<small>views</small></strong><i style="width:${Math.max(1.5, q.views / most * 100).toFixed(1)}%"></i><small class="all">Out since ${dated(q.out, true)}</small></a></li>`;
   }).join('') + '</ol>';
   $('p-list').before(s);
 }

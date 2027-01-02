@@ -134,5 +134,5 @@ const ARTISTS = [
   {"n":"Davvi","h":"dndmdnd"},
   {"n":"Mustafo","h":"Muzalar"}
 ];
-// Doing best right now. Read from YouTube, not live: see "read"; "from" is the reading before it, if there was one
-const TOP = {"read":"2026-12-23","from":null,"list":[{"id":"lcaqeadPvOc","day":3032603,"out":"2026-11-28"},{"id":"vSA7yMrTETg","day":2992052,"out":"2026-08-15"},{"id":"WdJF9NY5YpA","day":1141748,"out":"2026-10-29"},{"id":"dTWEFx3DeM8","day":735304,"out":"2026-06-12"},{"id":"UTWnTT8xrhE","day":605073,"out":"2026-10-30"},{"id":"GuVxUZTzZvE","day":328345,"out":"2026-10-08"},{"id":"II8th4NZJLM","day":269034,"out":"2026-05-08"},{"id":"ua4HIcMnIqA","day":226547,"out":"2026-12-05"},{"id":"0mlVVIiAOjU","day":176320,"out":"2026-10-12"},{"id":"drFuVNBBU0c","day":159225,"out":"2026-02-27"}]};
+// Most viewed clips of the last 12 months. Read from YouTube, not live: see "read"
+const TOP = {"read":"2027-01-02","list":[{"id":"vSA7yMrTETg","views":422246733,"out":"2026-08-15"},{"id":"dTWEFx3DeM8","views":148078505,"out":"2026-06-12"},{"id":"lcaqeadPvOc","views":122509611,"out":"2026-11-28"},{"id":"WdJF9NY5YpA","views":77706834,"out":"2026-10-29"},{"id":"II8th4NZJLM","views":62740498,"out":"2026-05-08"},{"id":"drFuVNBBU0c","views":48686227,"out":"2026-02-27"},{"id":"UTWnTT8xrhE","views":39842205,"out":"2026-10-30"},{"id":"GuVxUZTzZvE","views":28965523,"out":"2026-10-08"},{"id":"dc7F2COvgtc","views":26079852,"out":"2026-01-24"},{"id":"6-he7sQFAwY","views":17763343,"out":"2026-02-06"}]};
